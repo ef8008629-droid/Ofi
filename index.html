@@ -1743,7 +1743,7 @@ Emiliano dijo: "${userText}"` }] }],
         // Pure greeting to Pachuli
         if (!low || low === "como estas" || low === "cómo estás" || low === "todo bien" || low === "que onda" || low === "qué onda") {
           const replies = [
-            "¡Todo diez puntos, Emi! Acá estoy listo. Decime qué encaramos hoy.",
+            "¡Hola Emi! ¿Qué querés hacer hoy?",
             "¡Che, todo bárbaro! Contame qué querés ver: ¿MLC Group o tus cosas personales?",
             "Acá al pie del cañón, Emi. Decime qué necesitás y lo movemos."
           ];
@@ -1865,6 +1865,8 @@ Emiliano dijo: "${userText}"` }] }],
       lucide.createIcons();
       populateVoices();
       updateKeyBadge();
+      const det = document.querySelector("#voice-modal details");
+      if (det && !getGeminiKey()) det.open = true;
       startOrb();
     }
     function updatePachuliUI() {
@@ -1898,6 +1900,7 @@ Emiliano dijo: "${userText}"` }] }],
     let vadSilenceStart = 0;
     let vadClipStart = 0;
     let isProcessingAudio = false;
+    let pachuliHistory = [];
     let silenceTimer = null;
     let lastTranscript = "";
 
@@ -1927,9 +1930,11 @@ Emiliano dijo: "${userText}"` }] }],
       const apiKey = getGeminiKey();
       const statusEl = document.getElementById("voice-status");
       if (!apiKey) {
-        if (statusEl) statusEl.textContent = "Pegá tu clave de Gemini en Cerebro IA para procesar audio real.";
+        if (statusEl) statusEl.textContent = "Falta la clave de Gemini abajo en 'Cerebro IA de Pachuli'.";
         const vm = document.getElementById("voice-modal");
         if (vm && vm.classList.contains("hidden")) openVoice();
+        const details = vm ? vm.querySelector("details") : null;
+        if (details) details.open = true;
         return;
       }
       if (isProcessingAudio || isSpeaking) return;
@@ -1980,14 +1985,17 @@ add_entrepreneur {name,role}, log_attendance {name,status}, add_activity {ownerN
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{
-                role: "user",
-                parts: [
-                  { text: `Estado actual:
+              contents: [
+                ...pachuliHistory.slice(-8),
+                {
+                  role: "user",
+                  parts: [
+                    { text: `Estado actual:
 ${JSON.stringify(snapshot)}` },
-                  { inlineData: { mimeType, data: base64 } }
-                ]
-              }],
+                    { inlineData: { mimeType, data: base64 } }
+                  ]
+                }
+              ],
               generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
             })
           }
@@ -2013,8 +2021,15 @@ ${JSON.stringify(snapshot)}` },
         if (vm && vm.classList.contains("hidden")) openVoice();
 
         if (statusEl) statusEl.textContent = `“${parsed.transcript || "Audio recibido"}”`;
+        if (parsed.transcript) {
+          pachuliHistory.push({ role: "user", parts: [{ text: parsed.transcript }] });
+        }
+        if (parsed.reply) {
+          pachuliHistory.push({ role: "model", parts: [{ text: parsed.reply }] });
+        }
+        pachuliHistory = pachuliHistory.slice(-10);
         executeAIActions(parsed.actions || []);
-        speak(parsed.reply || "¡Acá estoy, Emi! ¿Qué necesitás?");
+        speak(parsed.reply || "¡Hola Emi! ¿Qué querés hacer hoy?");
       } catch (e) {
         if (statusEl) statusEl.textContent = "Error al procesar el audio. Revisá tu clave de Gemini.";
         orbState = pachuliMode ? "listening" : "idle";
@@ -2060,7 +2075,7 @@ ${JSON.stringify(snapshot)}` },
       if (!analyser) return;
       if (vadRafId) cancelAnimationFrame(vadRafId);
       const data = new Uint8Array(analyser.fftSize);
-      const THRESHOLD = 0.032; // speech energy threshold
+      const THRESHOLD = 0.022; // speech energy threshold
       const SILENCE_MS = 1100; // pause to auto-send clip
 
       function tick() {
