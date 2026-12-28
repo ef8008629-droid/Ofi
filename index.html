@@ -217,10 +217,12 @@
             <p class="text-[11px] text-slate-500 leading-relaxed">
               Pegá tu clave de Google AI Studio. Se guarda únicamente en este dispositivo (nunca se sube a GitHub) y le permite a Pachuli entender y ejecutar cualquier pedido libre.
             </p>
-            <div class="flex gap-2">
-              <input id="gemini-key-input" type="password" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-blue-500" />
+            <div class="flex flex-wrap gap-2">
+              <input id="gemini-key-input" type="password" placeholder="AIza..." class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-blue-500" />
               <button id="save-key-btn" type="button" class="btn-tap px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold">Guardar</button>
+              <button id="test-key-btn" type="button" class="btn-tap px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold">Probar conexión IA</button>
             </div>
+            <p id="ai-test-status" class="text-[11px] font-medium text-slate-500 hidden"></p>
           </div>
         </details>
 
@@ -1650,6 +1652,77 @@
       render();
     }
 
+    const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
+
+    function getCleanHistory() {
+      const clean = [];
+      for (const turn of (pachuliHistory || []).slice(-8)) {
+        if (!turn || (turn.role !== "user" && turn.role !== "model")) continue;
+        const txt = turn.parts && turn.parts[0] && turn.parts[0].text;
+        if (!txt) continue;
+        if (clean.length === 0 && turn.role !== "user") continue;
+        if (clean.length > 0 && clean[clean.length - 1].role === turn.role) continue;
+        clean.push({ role: turn.role, parts: [{ text: String(txt) }] });
+      }
+      if (clean.length > 0 && clean[clean.length - 1].role === "user") clean.pop();
+      return clean;
+    }
+
+    function normalizeAudioMime(rawType) {
+      let t = String(rawType || "audio/mp4").split(";")[0].trim().toLowerCase();
+      if (!t || t === "video/mp4" || t === "audio/x-m4a" || t === "audio/m4a") return "audio/mp4";
+      if (t === "audio/x-wav") return "audio/wav";
+      return t;
+    }
+
+    function parseGeminiJson(rawText) {
+      let s = String(rawText || "").trim();
+      if (!s) return {};
+      s = s.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+      try { return JSON.parse(s); } catch (e) {
+        const start = s.indexOf("{");
+        const end = s.lastIndexOf("}");
+        if (start !== -1 && end > start) {
+          try { return JSON.parse(s.slice(start, end + 1)); } catch (_) {}
+        }
+        return { reply: s };
+      }
+    }
+
+    async function callGeminiWithFallback(apiKey, payload) {
+      let lastErr = null;
+      for (const model of GEMINI_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        let res;
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        } catch (netErr) {
+          throw new Error("Sin conexión o bloqueo de red: " + (netErr && netErr.message ? netErr.message : netErr));
+        }
+        if (res.ok) {
+          const data = await res.json();
+          return { data, model };
+        }
+        let errDetail = "";
+        try {
+          const errJson = await res.json();
+          errDetail = errJson?.error?.message || "";
+        } catch (_) {
+          try { errDetail = (await res.text()).slice(0, 180); } catch (__) {}
+        }
+        const msg = `HTTP ${res.status}${errDetail ? ": " + errDetail : ""}`;
+        lastErr = new Error(msg);
+        const lowErr = errDetail.toLowerCase();
+        const shouldFallback = (res.status === 404) || lowErr.includes("not found") || lowErr.includes("deprecated") || lowErr.includes("no longer available");
+        if (!shouldFallback) throw lastErr;
+      }
+      throw lastErr || new Error("No se pudo conectar con ningún modelo de Gemini.");
+    }
+
     async function askPachuliGemini(userText) {
       const apiKey = getGeminiKey();
       if (!apiKey) return false;
@@ -1695,31 +1768,31 @@ Devolvé EXCLUSIVAMENTE JSON válido con este formato:
 }`;
 
       try {
-        const res = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [{ role: "user", parts: [{ text: `Estado actual:
+        const { data, model } = await callGeminiWithFallback(apiKey, {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            ...getCleanHistory(),
+            { role: "user", parts: [{ text: `Estado actual:
 ${JSON.stringify(snapshot)}
 
-Emiliano dijo: "${userText}"` }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.4 }
-            })
-          }
-        );
-        if (!res.ok) throw new Error("API error " + res.status);
-        const data = await res.json();
+Emiliano dijo: "${userText}"` }] }
+          ],
+          generationConfig: { responseMimeType: "application/json" }
+        });
         const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const parsed = JSON.parse(rawJson);
+        const parsed = parseGeminiJson(rawJson);
+        if (parsed.reply) {
+          pachuliHistory.push({ role: "user", parts: [{ text: String(userText) }] });
+          pachuliHistory.push({ role: "model", parts: [{ text: String(parsed.reply) }] });
+          pachuliHistory = pachuliHistory.slice(-10);
+        }
         executeAIActions(parsed.actions || []);
         speak(parsed.reply || "Listo, Emi.");
-        if (statusEl) statusEl.textContent = "Listo";
+        if (statusEl) statusEl.textContent = `Listo (${model})`;
         return true;
       } catch (e) {
-        if (statusEl) statusEl.textContent = "No pude conectar con Gemini; uso modo local.";
+        const msg = (e && e.message) ? e.message : String(e);
+        if (statusEl) statusEl.textContent = `Error Gemini: ${msg}`;
         return false;
       }
     }
@@ -1943,9 +2016,16 @@ Emiliano dijo: "${userText}"` }] }],
       const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
       if (statusEl && vmOpen) statusEl.textContent = "Pachuli escuchando tu audio…";
 
+      if (!blob || blob.size < 800) {
+        isProcessingAudio = false;
+        if (statusEl && vmOpen) statusEl.textContent = "Audio muy corto, probá hablando un segundo más.";
+        orbState = pachuliMode ? "listening" : "idle";
+        return;
+      }
+
       try {
         const base64 = await blobToBase64(blob);
-        const mimeType = (blob.type || "audio/mp4").split(";")[0];
+        const mimeType = normalizeAudioMime(blob.type);
 
         const snapshot = {
           fecha: TODAY,
@@ -1978,33 +2058,24 @@ Devolvé EXCLUSIVAMENTE JSON válido:
 Tipos de actions válidos:
 add_entrepreneur {name,role}, log_attendance {name,status}, add_activity {ownerName,title,date,time,zone,status}, set_sale_status {client,status,note}, add_sale {ownerName,client,amount,referrals,status,note}, add_personal_task {title,time}, toggle_personal_task {title,done}, add_meal {label,kcal}, add_workout {group,exercise,sets,reps,weight,note}, mark_followup_sent {name}, switch_view {space,tab}.`;
 
-        const res = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemPrompt }] },
-              contents: [
-                ...pachuliHistory.slice(-8),
-                {
-                  role: "user",
-                  parts: [
-                    { text: `Estado actual:
+        const { data, model } = await callGeminiWithFallback(apiKey, {
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [
+            ...getCleanHistory(),
+            {
+              role: "user",
+              parts: [
+                { text: `Estado actual:
 ${JSON.stringify(snapshot)}` },
-                    { inlineData: { mimeType, data: base64 } }
-                  ]
-                }
-              ],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
-            })
-          }
-        );
+                { inlineData: { mimeType, data: base64 } }
+              ]
+            }
+          ],
+          generationConfig: { responseMimeType: "application/json" }
+        });
 
-        if (!res.ok) throw new Error("API " + res.status);
-        const data = await res.json();
         const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-        const parsed = JSON.parse(rawJson);
+        const parsed = parseGeminiJson(rawJson);
 
         if (!vmOpen && !parsed.wakeDetected) {
           orbState = pachuliMode ? "listening" : "idle";
@@ -2031,7 +2102,10 @@ ${JSON.stringify(snapshot)}` },
         executeAIActions(parsed.actions || []);
         speak(parsed.reply || "¡Hola Emi! ¿Qué querés hacer hoy?");
       } catch (e) {
-        if (statusEl) statusEl.textContent = "Error al procesar el audio. Revisá tu clave de Gemini.";
+        const msg = (e && e.message) ? e.message : String(e);
+        if (statusEl) statusEl.textContent = `Error audio (${msg})`;
+        const replyEl = document.getElementById("voice-reply");
+        if (replyEl && vmOpen) replyEl.textContent = `No pude procesar el audio: ${msg}`;
         orbState = pachuliMode ? "listening" : "idle";
       } finally {
         isProcessingAudio = false;
@@ -2219,7 +2293,45 @@ ${JSON.stringify(snapshot)}` },
         else localStorage.removeItem(GEMINI_KEY_STORAGE);
       } catch (e) {}
       updateKeyBadge();
-      showToast(val ? "Cerebro IA conectado en este iPad." : "Clave borrada.", val ? "success" : "info");
+      showToast(val ? "Clave guardada en este iPad." : "Clave borrada.", val ? "success" : "info");
+    });
+    document.getElementById("test-key-btn").addEventListener("click", async () => {
+      const inp = document.getElementById("gemini-key-input");
+      const rawVal = (inp ? inp.value : "").trim();
+      const apiKey = rawVal || getGeminiKey();
+      const out = document.getElementById("ai-test-status");
+      if (out) out.classList.remove("hidden");
+      if (!apiKey) {
+        if (out) {
+          out.className = "text-[11px] font-medium text-amber-700";
+          out.textContent = "Pegá primero tu clave de Google AI Studio y tocá Guardar.";
+        }
+        return;
+      }
+      if (rawVal && rawVal !== getGeminiKey()) {
+        try { localStorage.setItem(GEMINI_KEY_STORAGE, rawVal); } catch (e) {}
+        updateKeyBadge();
+      }
+      if (out) {
+        out.className = "text-[11px] font-medium text-blue-700";
+        out.textContent = "Probando conexión con Gemini…";
+      }
+      try {
+        const { data, model } = await callGeminiWithFallback(apiKey, {
+          contents: [{ role: "user", parts: [{ text: "Respondé solamente: OK" }] }]
+        });
+        const reply = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "OK").trim().slice(0, 40);
+        if (out) {
+          out.className = "text-[11px] font-semibold text-emerald-700";
+          out.textContent = `Conectado con ${model} (respuesta: ${reply})`;
+        }
+      } catch (e) {
+        const msg = (e && e.message) ? e.message : String(e);
+        if (out) {
+          out.className = "text-[11px] font-semibold text-rose-700";
+          out.textContent = `Error: ${msg}`;
+        }
+      }
     });
     document.getElementById("test-voice-btn").addEventListener("click", () => {
       unlockAudio();
