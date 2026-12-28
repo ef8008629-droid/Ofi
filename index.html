@@ -180,7 +180,7 @@
             </button>
             <button id="pachuli-toggle" type="button" class="btn-tap px-3.5 py-2 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-blue-300 inline-flex items-center gap-2">
               <span id="pachuli-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
-              <span id="pachuli-label">Activar escucha “Pachuli”</span>
+              <span id="pachuli-label">Activar audio continuo “Pachuli”</span>
             </button>
           </div>
         </div>
@@ -1881,11 +1881,23 @@ Emiliano dijo: "${userText}"` }] }],
       } else {
         btn.className = "btn-tap px-4 py-2 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-blue-300 inline-flex items-center gap-2";
         dot.className = "w-2 h-2 rounded-full bg-slate-300";
-        lbl.textContent = "Activar escucha “Pachuli”";
+        lbl.textContent = "Activar audio continuo “Pachuli”";
         if (hBtn) hBtn.querySelector("span").textContent = "Voz";
       }
     }
 
+    /* ---------------- REAL AUDIO (getUserMedia + VAD + Gemini Audio) ---------------- */
+    let audioStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let vadRafId = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingClip = false;
+    let vadSpeaking = false;
+    let vadSilenceStart = 0;
+    let vadClipStart = 0;
+    let isProcessingAudio = false;
     let silenceTimer = null;
     let lastTranscript = "";
 
@@ -1893,162 +1905,284 @@ Emiliano dijo: "${userText}"` }] }],
       if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
     }
 
+    function pickRecorderMime() {
+      if (typeof MediaRecorder === "undefined") return "";
+      const candidates = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      return candidates.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = String(reader.result || "");
+          resolve(res.split(",")[1] || "");
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function askPachuliWithAudio(blob) {
+      const apiKey = getGeminiKey();
+      const statusEl = document.getElementById("voice-status");
+      if (!apiKey) {
+        if (statusEl) statusEl.textContent = "Pegá tu clave de Gemini en Cerebro IA para procesar audio real.";
+        const vm = document.getElementById("voice-modal");
+        if (vm && vm.classList.contains("hidden")) openVoice();
+        return;
+      }
+      if (isProcessingAudio || isSpeaking) return;
+      isProcessingAudio = true;
+      orbState = "speaking";
+      const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
+      if (statusEl && vmOpen) statusEl.textContent = "Pachuli escuchando tu audio…";
+
+      try {
+        const base64 = await blobToBase64(blob);
+        const mimeType = (blob.type || "audio/mp4").split(";")[0];
+
+        const snapshot = {
+          fecha: TODAY,
+          espacioActual: state.space,
+          equipo: state.team,
+          actividades: state.activities,
+          asistencia: state.attendance.slice(0, 15),
+          ventas: state.sales,
+          chequeoVentasHoy: state.salesChecks,
+          tareasPersonales: state.personalTasks,
+          metaCalorias: state.nutritionGoal,
+          caloriasHoy: getTodayKcal(),
+          comidasHoy: state.meals,
+          entrenamientos: state.workouts.slice(0, 8)
+        };
+
+        const systemPrompt = `Sos Pachuli, el asistente personal por voz de Emiliano Fuentes en San Juan, Argentina.
+Vas a recibir un clip de audio real en español argentino.
+Estado de la ventana: ${vmOpen ? "ABIERTA (respondé cualquier pregunta u orden aunque no diga Pachuli)." : "CERRADA (si el audio NO menciona 'Pachuli', 'Pachuni' ni 'Hola Pachuli', devolvé wakeDetected:false y reply vacío)."}
+Si el audio es solo ruido o silencio, devolvé wakeDetected:false y transcript vacío.
+Hablá siempre en español de Argentina (voseo), cálido, directo y natural.
+Si Emiliano pregunta qué tiene que hacer hoy, detallá TODAS las actividades UNA POR UNA (MLC Group con nombre, fecha, hora y zona; seguimientos pendientes; ventas a revisar y turno mañana/tarde/noche; tareas personales con hora; calorías de hoy vs meta).
+Devolvé EXCLUSIVAMENTE JSON válido:
+{
+  "wakeDetected": true,
+  "transcript": "lo que dijo Emiliano",
+  "reply": "respuesta hablada natural",
+  "actions": []
+}
+Tipos de actions válidos:
+add_entrepreneur {name,role}, log_attendance {name,status}, add_activity {ownerName,title,date,time,zone,status}, set_sale_status {client,status,note}, add_sale {ownerName,client,amount,referrals,status,note}, add_personal_task {title,time}, toggle_personal_task {title,done}, add_meal {label,kcal}, add_workout {group,exercise,sets,reps,weight,note}, mark_followup_sent {name}, switch_view {space,tab}.`;
+
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{
+                role: "user",
+                parts: [
+                  { text: `Estado actual:
+${JSON.stringify(snapshot)}` },
+                  { inlineData: { mimeType, data: base64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.35 }
+            })
+          }
+        );
+
+        if (!res.ok) throw new Error("API " + res.status);
+        const data = await res.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(rawJson);
+
+        if (!vmOpen && !parsed.wakeDetected) {
+          orbState = pachuliMode ? "listening" : "idle";
+          return;
+        }
+        if (!parsed.transcript && !parsed.reply) {
+          if (statusEl) statusEl.textContent = "No se entendió claro, probá de nuevo";
+          orbState = pachuliMode ? "listening" : "idle";
+          return;
+        }
+
+        // Open Pachuli modal automatically when wake word detected from ANY tab!
+        const vm = document.getElementById("voice-modal");
+        if (vm && vm.classList.contains("hidden")) openVoice();
+
+        if (statusEl) statusEl.textContent = `“${parsed.transcript || "Audio recibido"}”`;
+        executeAIActions(parsed.actions || []);
+        speak(parsed.reply || "¡Acá estoy, Emi! ¿Qué necesitás?");
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "Error al procesar el audio. Revisá tu clave de Gemini.";
+        orbState = pachuliMode ? "listening" : "idle";
+      } finally {
+        isProcessingAudio = false;
+      }
+    }
+
+    function beginRecorderClip() {
+      if (!audioStream || isRecordingClip || isProcessingAudio || isSpeaking) return;
+      try {
+        const mime = pickRecorderMime();
+        mediaRecorder = mime ? new MediaRecorder(audioStream, { mimeType: mime }) : new MediaRecorder(audioStream);
+        audioChunks = [];
+        isRecordingClip = true;
+        vadClipStart = Date.now();
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          isRecordingClip = false;
+          const dur = Date.now() - vadClipStart;
+          if (dur > 450 && audioChunks.length) {
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/mp4" });
+            askPachuliWithAudio(blob);
+          }
+          audioChunks = [];
+        };
+        mediaRecorder.start();
+      } catch (e) {
+        isRecordingClip = false;
+      }
+    }
+
+    function endRecorderClip() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+      isRecordingClip = false;
+    }
+
+    function startVadLoop() {
+      if (!analyser) return;
+      if (vadRafId) cancelAnimationFrame(vadRafId);
+      const data = new Uint8Array(analyser.fftSize);
+      const THRESHOLD = 0.032; // speech energy threshold
+      const SILENCE_MS = 1100; // pause to auto-send clip
+
+      function tick() {
+        if (!pachuliMode || !audioStream) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const now = Date.now();
+
+        if (!isSpeaking && !isProcessingAudio) {
+          if (rms > THRESHOLD) {
+            vadSilenceStart = 0;
+            if (!vadSpeaking) {
+              vadSpeaking = true;
+              orbState = "listening";
+              beginRecorderClip();
+              const statusEl = document.getElementById("voice-status");
+              if (statusEl) statusEl.textContent = "Grabando voz real…";
+            }
+          } else if (vadSpeaking) {
+            if (!vadSilenceStart) vadSilenceStart = now;
+            if (now - vadSilenceStart > SILENCE_MS || (now - vadClipStart > 12000)) {
+              vadSpeaking = false;
+              vadSilenceStart = 0;
+              endRecorderClip();
+            }
+          }
+        }
+        vadRafId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    async function ensureMicStream() {
+      if (audioStream) return true;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("voice-status").textContent = "Este navegador no permite acceso al micrófono acá.";
+        return false;
+      }
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(audioStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        return true;
+      } catch (e) {
+        document.getElementById("voice-status").textContent = "Permiso de micrófono denegado en el navegador.";
+        return false;
+      }
+    }
+
     function stopRecognizer() {
       clearSilenceTimer();
       isListening = false;
+      vadSpeaking = false;
+      if (vadRafId) { cancelAnimationFrame(vadRafId); vadRafId = null; }
+      endRecorderClip();
       const eq = document.getElementById("eq-bars");
       if (eq && !isSpeaking) { eq.classList.remove("eq-active"); eq.classList.add("opacity-0"); }
-      if (recognition) {
-        try { recognition.onend = null; recognition.stop(); } catch (e) {}
-        recognition = null;
-      }
-    }
-
-    function finishTranscriptAndReply(txt, fromWakeMode) {
-      clearSilenceTimer();
-      const clean = String(txt || "").trim();
-      lastTranscript = "";
-      if (!clean) return;
-      document.getElementById("voice-status").textContent = `“${clean}”`;
-      runVoice(clean, fromWakeMode);
     }
 
     function startContinuousPachuli() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        document.getElementById("voice-status").textContent = "Este navegador no habilita micrófono acá; escribí o tocá un botón abajo.";
-        pachuliMode = false;
-        updatePachuliUI();
-        return;
-      }
-      stopRecognizer();
-      lastTranscript = "";
-      try {
-        recognition = new SR();
-        recognition.lang = "es-AR";
-        recognition.continuous = false; // More reliable on iPad Safari than continuous=true
-        recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
-
-        recognition.onstart = () => {
-          isListening = true;
-          if (!isSpeaking) orbState = "listening";
-          const eq = document.getElementById("eq-bars");
-          if (eq) { eq.classList.add("eq-active"); eq.classList.remove("opacity-0"); }
-          const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
-          document.getElementById("voice-status").textContent = vmOpen
-            ? "Escuchando… hablá y frená un segundo"
-            : "Pachuli escuchando…";
-        };
-
-        recognition.onresult = (e) => {
-          let full = "";
-          let gotFinal = false;
-          for (let i = 0; i < e.results.length; i++) {
-            full += e.results[i][0].transcript + " ";
-            if (e.results[i].isFinal) gotFinal = true;
-          }
-          full = full.trim();
-          if (!full) return;
-          lastTranscript = full;
-          document.getElementById("voice-status").textContent = `Escuchando: “${full}”`;
-
-          // If wake word is heard while modal is closed, open modal immediately!
-          if (/pachul[iíy]|pachun[iíy]/i.test(full)) {
-            const vm = document.getElementById("voice-modal");
-            if (vm && vm.classList.contains("hidden")) openVoice();
-          }
-
-          clearSilenceTimer();
-          if (gotFinal) {
-            try { recognition.stop(); } catch (err) {}
-            finishTranscriptAndReply(full, pachuliMode);
-          } else {
-            // Auto-answer after 1.3s pause so it never gets stuck listening forever
-            silenceTimer = setTimeout(() => {
-              const t = lastTranscript;
-              stopRecognizer();
-              finishTranscriptAndReply(t, pachuliMode);
-            }, 1300);
-          }
-        };
-
-        recognition.onerror = (ev) => {
-          clearSilenceTimer();
-          isListening = false;
-          if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) {
-            pachuliMode = false;
-            updatePachuliUI();
-            document.getElementById("voice-status").textContent = "Permiso de micrófono bloqueado. Permitilo en Safari o usá el texto.";
-            return;
-          }
-          if (pachuliMode && !isSpeaking) {
-            setTimeout(() => { if (pachuliMode && !isSpeaking && !isListening) startContinuousPachuli(); }, 500);
-          }
-        };
-
-        recognition.onend = () => {
-          clearSilenceTimer();
-          const pending = lastTranscript;
-          isListening = false;
-          const eq = document.getElementById("eq-bars");
-          if (eq && !isSpeaking) { eq.classList.remove("eq-active"); eq.classList.add("opacity-0"); }
-          if (pending) {
-            finishTranscriptAndReply(pending, pachuliMode);
-            return;
-          }
-          if (pachuliMode && !isSpeaking) {
-            orbState = "idle";
-            setTimeout(() => { if (pachuliMode && !isSpeaking && !isListening) startContinuousPachuli(); }, 350);
-          } else if (!isSpeaking) {
-            orbState = "idle";
-          }
-        };
-
-        recognition.start();
-      } catch (e) {
-        pachuliMode = false;
-        updatePachuliUI();
-        document.getElementById("voice-status").textContent = "No se pudo iniciar el micrófono. Escribí tu orden abajo.";
+      // Used automatically when Pachuli finishes speaking in continuous mode
+      if (pachuliMode && audioStream && !vadRafId) {
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+        orbState = "listening";
+        startVadLoop();
       }
     }
 
-    function togglePachuliMode() {
+    async function togglePachuliMode() {
       unlockAudio();
       pachuliMode = !pachuliMode;
       updatePachuliUI();
       if (pachuliMode) {
-        startContinuousPachuli();
-        showToast("Modo escucha “Pachuli” activado.", "success");
+        const ok = await ensureMicStream();
+        if (!ok) { pachuliMode = false; updatePachuliUI(); return; }
+        if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+        isListening = true;
+        orbState = "listening";
+        startVadLoop();
+        document.getElementById("voice-status").textContent = "Audio real activo · Decí “Hola Pachuli”";
+        showToast("Escucha real de Pachuli activada.", "success");
       } else {
         stopRecognizer();
+        if (audioStream) {
+          audioStream.getTracks().forEach(t => t.stop());
+          audioStream = null;
+        }
         orbState = "idle";
         document.getElementById("voice-status").textContent = "Escucha pausada";
       }
     }
 
     function closeVoice() {
-      if (!pachuliMode) {
-        stopRecognizer();
-      }
+      if (!pachuliMode) stopRecognizer();
       if (orbAnimId) { cancelAnimationFrame(orbAnimId); orbAnimId = null; }
-      orbState = "idle";
+      orbState = pachuliMode ? "listening" : "idle";
       document.getElementById("voice-modal").classList.add("hidden");
     }
 
-    function toggleMic() {
+    async function toggleMic() {
       unlockAudio();
-      if (isListening) {
-        const pending = lastTranscript;
-        stopRecognizer();
-        if (pending) {
-          finishTranscriptAndReply(pending, false);
-        } else {
-          document.getElementById("voice-status").textContent = "Tocá Hablar ahora y decime tu pregunta";
-        }
+      if (isRecordingClip) {
+        endRecorderClip();
+        document.getElementById("voice-status").textContent = "Procesando…";
         return;
       }
-      startContinuousPachuli();
+      const ok = await ensureMicStream();
+      if (!ok) return;
+      if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+      orbState = "listening";
+      const eq = document.getElementById("eq-bars");
+      if (eq) { eq.classList.add("eq-active"); eq.classList.remove("opacity-0"); }
+      document.getElementById("voice-status").textContent = "Grabando… tocá de nuevo para enviar";
+      beginRecorderClip();
     }
 
     // Global events
