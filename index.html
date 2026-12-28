@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MLC Group · Emiliano</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pachuli MLC" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #F4F7FC;
+      --surface: #FFFFFF;
+      --line: #E5ECF6;
+      --ink: #0F172A;
+      --muted: #64748B;
+      --blue: #1D4ED8;
+      --blue-soft: #EEF4FF;
+    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+    .panel-in { animation: panelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 26px -18px rgba(15, 23, 42, 0.12);
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-tap:hover {
+      border-color: #C7D7F3;
+      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.07), 0 12px 28px -18px rgba(15, 23, 42, 0.16);
+    }
+    .card-tap:active { transform: scale(0.985); }
+    .btn-tap {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, color 0.18s ease;
+    }
+    .btn-tap:active { transform: scale(0.96); }
+    .modal-bg { animation: fadeBg 0.18s ease forwards; }
+    @keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+    .modal-sheet { animation: sheetIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .eq-active span:nth-child(1) { animation: eqBar 0.65s ease-in-out infinite 0.0s; }
+    .eq-active span:nth-child(2) { animation: eqBar 0.65s ease-in-out infinite 0.15s; }
+    .eq-active span:nth-child(3) { animation: eqBar 0.65s ease-in-out infinite 0.3s; }
+    .eq-active span:nth-child(4) { animation: eqBar 0.65s ease-in-out infinite 0.1s; }
+    .eq-active span:nth-child(5) { animation: eqBar 0.65s ease-in-out infinite 0.25s; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div class="flex min-h-screen flex-col lg:flex-row">
+
+    <!-- Sidebar (iPad Landscape / Desktop) -->
+    <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/80 z-30">
+      <div class="px-5 pt-6 pb-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-sm shadow-blue-700/20">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 17.5h7M17.5 14v7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="text-[15px] font-bold tracking-tight leading-tight">Oficina & Vida</div>
+          <div class="text-xs text-slate-500">Emiliano · San Juan</div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (MLC Group | Emiliano) -->
+      <div class="px-4 pb-4">
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/60 gap-1">
+          <button type="button" data-space="mlc" class="space-btn btn-tap py-2 rounded-lg text-xs font-bold">MLC Group</button>
+          <button type="button" data-space="emiliano" class="space-btn btn-tap py-2 rounded-lg text-xs font-bold">Emiliano</button>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 px-3 space-y-1 overflow-y-auto"></nav>
+
+      <div class="p-4 border-t border-slate-100 space-y-2.5">
+        <button id="sidebar-voice-btn" type="button" class="btn-tap w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm shadow-blue-700/20">
+          <i data-lucide="mic" class="w-4 h-4"></i>
+          <span>Hablar</span>
+        </button>
+        <div class="flex items-center justify-between px-1">
+          <button id="export-btn" type="button" class="text-xs text-slate-500 hover:text-blue-700 font-medium flex items-center gap-1">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Respaldo
+          </button>
+          <button id="reset-btn" type="button" class="text-xs text-slate-400 hover:text-slate-600 font-medium">Reiniciar</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-10">
+
+      <header class="sticky top-0 z-20 bg-[#F4F7FC]/85 backdrop-blur-md border-b border-slate-200/70">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Mobile Space Toggle -->
+            <div class="lg:hidden inline-flex p-1 rounded-xl bg-white border border-slate-200 gap-0.5 shrink-0">
+              <button type="button" data-space="mlc" class="space-btn btn-tap px-2.5 py-1.5 rounded-lg text-[11px] font-bold">MLC</button>
+              <button type="button" data-space="emiliano" class="space-btn btn-tap px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Emiliano</button>
+            </div>
+            <div class="min-w-0">
+              <h1 id="header-title" class="text-base sm:text-lg font-bold tracking-tight truncate">Equipo</h1>
+              <p id="header-date" class="text-[11px] sm:text-xs text-slate-500 truncate"></p>
+            </div>
+          </div>
+
+          <button id="header-voice-btn" type="button" class="btn-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-blue-700/20 shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+            <span>Voz</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="app-main" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7"></main>
+    </div>
+
+    <!-- Bottom Nav (iPad Portrait / Mobile) -->
+    <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"></nav>
+  </div>
+
+  <!-- Pachuli Orb Voice Modal -->
+  <div id="voice-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div class="modal-bg absolute inset-0 bg-slate-900/40 backdrop-blur-[3px]" data-close-voice></div>
+    <div class="modal-sheet relative w-full sm:max-w-xl bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-6 pt-4 pb-3 flex items-center justify-between border-b border-slate-100 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-700"></span>
+          <div>
+            <h2 class="text-sm font-bold tracking-[0.18em] text-slate-900 uppercase">P · A · C · H · U · L · I</h2>
+            <p class="text-[11px] text-slate-500">Asistente personal · Decí “Hola Pachuli” con la app abierta</p>
+          </div>
+        </div>
+        <button type="button" data-close-voice class="btn-tap w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+        <!-- Animated 3D Particle Sphere Orb -->
+        <div class="relative flex flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-blue-50/70 to-white border border-blue-100/80 py-4 overflow-hidden">
+          <canvas id="pachuli-orb" width="240" height="190" class="cursor-pointer"></canvas>
+          <p id="voice-status" class="text-xs font-semibold tracking-wide text-blue-800 uppercase -mt-2">Tocá la esfera o hablá</p>
+          <div id="eq-bars" class="flex items-center gap-1 h-4 mt-1.5 opacity-0 transition-opacity">
+            <span class="w-1 bg-blue-600 rounded-full h-1.5"></span>
+            <span class="w-1 bg-blue-500 rounded-full h-2"></span>
+            <span class="w-1 bg-blue-700 rounded-full h-1.5"></span>
+            <span class="w-1 bg-blue-500 rounded-full h-2"></span>
+            <span class="w-1 bg-blue-600 rounded-full h-1.5"></span>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-3 px-4">
+            <button id="mic-btn" type="button" class="btn-tap px-4 py-2 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm shadow-blue-700/20">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i> Hablar ahora
+            </button>
+            <button id="pachuli-toggle" type="button" class="btn-tap px-3.5 py-2 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-blue-300 inline-flex items-center gap-2">
+              <span id="pachuli-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+              <span id="pachuli-label">Activar escucha “Pachuli”</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Response + Step-by-step Feed -->
+        <div id="voice-reply" class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 text-sm text-slate-800 leading-relaxed min-h-[76px] max-h-52 overflow-y-auto whitespace-pre-line">Che Emi, cuando quieras decime “¿Qué tengo que hacer hoy?” y te canto todo actividad por actividad.</div>
+
+        <!-- Optional Approval Card (Jarvis-style confirmation gate) -->
+        <div id="pachuli-approval" class="hidden rounded-2xl bg-blue-50 border border-blue-200 p-4 space-y-3">
+          <div id="pachuli-approval-text" class="text-xs font-semibold text-blue-900"></div>
+          <div class="flex gap-2">
+            <button id="pachuli-approve-yes" type="button" class="btn-tap flex-1 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold">Sí, confirmar</button>
+            <button id="pachuli-approve-no" type="button" class="btn-tap flex-1 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold">Cancelar</button>
+          </div>
+        </div>
+
+        <!-- Quick Command Chips -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Hola Pachuli, ¿cómo estás?">Hola Pachuli</button>
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Pachuli, ¿qué tengo que hacer hoy?">Qué hago hoy</button>
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Comí 500 g de asado">500 g asado</button>
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Ceci faltó">Ceci faltó</button>
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Estado de ventas">Ventas</button>
+          <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Descansá Pachuli">Descansar</button>
+        </div>
+
+        <!-- Argentine Voice Selector -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 border-t border-slate-100">
+          <label for="voice-select" class="text-[11px] font-semibold text-slate-500 shrink-0">Voz:</label>
+          <select id="voice-select" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 outline-none focus:border-blue-500">
+            <option value="">Automática (Español Argentina)</option>
+          </select>
+          <button id="test-voice-btn" type="button" class="btn-tap px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold shrink-0">Probar voz</button>
+        </div>
+        <p id="audio-hint" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
+          Si no se escucha audio acá, es porque esta vista previa bloquea el parlante del navegador. Descargá el archivo o abrilo en Safari para escuchar a Pachuli.
+        </p>
+
+        <!-- Text input fallback -->
+        <form id="voice-form" class="flex gap-2">
+          <input id="voice-input" type="text" placeholder="O escribile a Pachuli..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm" />
+          <button type="submit" class="btn-tap px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Modal -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
+    <div class="modal-bg absolute inset-0 bg-slate-900/35 backdrop-blur-[2px]" data-close-modal></div>
+    <div id="app-modal-body" class="modal-sheet relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Toasts -->
+  <div id="toast-wrap" class="fixed top-20 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <script>
+    const STORAGE_KEY = "mlc_emiliano_dual_v1";
+    const TODAY = "2026-12-28";
+
+    const MLC_TABS = [
+      { id: "equipo", label: "Equipo", icon: "users" },
+      { id: "actividad", label: "Actividad", icon: "layout-grid" },
+      { id: "asistencia", label: "Asistencia", icon: "check-square" },
+      { id: "seguimiento", label: "Seguimiento", icon: "message-circle" },
+      { id: "ventas", label: "Ventas", icon: "badge-dollar-sign" }
+    ];
+
+    const EMI_TABS = [
+      { id: "dia", label: "Mi día", icon: "calendar-days" },
+      { id: "nutricion", label: "Nutrición", icon: "utensils" },
+      { id: "entrenamiento", label: "Entrenamiento", icon: "dumbbell" }
+    ];
+
+    // Simple Argentine food reference table (kcal per 100g or per unit)
+    const FOOD_DB = [
+      { keys: ["asado", "costilla", "vacio", "vacío", "carne asada"], kcalPer100g: 277, unitName: "100 g", label: "Asado / carne vacuna" },
+      { keys: ["bife", "lomo", "cuadril", "carne"], kcalPer100g: 210, unitName: "100 g", label: "Carne vacuna magra" },
+      { keys: ["pollo", "pechuga"], kcalPer100g: 165, unitName: "100 g", label: "Pollo" },
+      { keys: ["milanesa de pollo", "mila de pollo", "milanesa pollo"], kcalPerUnit: 240, kcalPer100g: 205, label: "Milanesa de pollo al horno" },
+      { keys: ["milanesa", "mila"], kcalPerUnit: 290, kcalPer100g: 240, label: "Milanesa" },
+      { keys: ["huevo", "huevos"], kcalPerUnit: 78, kcalPer100g: 155, label: "Huevo" },
+      { keys: ["atun", "atún"], kcalPerUnit: 160, kcalPer100g: 132, label: "Atún" },
+      { keys: ["arroz"], kcalPer100g: 130, label: "Arroz cocido" },
+      { keys: ["fideo", "pasta"], kcalPer100g: 158, label: "Pasta cocida" },
+      { keys: ["papa", "papas"], kcalPer100g: 87, label: "Papa" },
+      { keys: ["ensalada", "lechuga", "tomate"], kcalPer100g: 32, label: "Ensalada" },
+      { keys: ["semita"], kcalPerUnit: 230, kcalPer100g: 340, label: "Semita sanjuanina" },
+      { keys: ["pan"], kcalPerUnit: 110, kcalPer100g: 265, label: "Pan" },
+      { keys: ["banana"], kcalPerUnit: 105, kcalPer100g: 89, label: "Banana" },
+      { keys: ["manzana"], kcalPerUnit: 95, kcalPer100g: 52, label: "Manzana" },
+      { keys: ["queso"], kcalPer100g: 350, label: "Queso" },
+      { keys: ["empanada", "empanadas"], kcalPerUnit: 280, kcalPer100g: 270, label: "Empanada" },
+      { keys: ["cafe", "café"], kcalPerUnit: 5, kcalPer100g: 5, label: "Café con edulcorante" },
+      { keys: ["mate"], kcalPerUnit: 15, kcalPer100g: 15, label: "Mate amargo / edulcorante" }
+    ];
+
+    const FOLLOWUP_TEMPLATES = [
+      (name) => `Hola ${name}, ¿cómo estás? Quería saber cómo te sentís hoy con la actividad, si pudiste avanzar con el estudio y cuándo tenés próxima presentación. Avisame si necesitás una mano.`,
+      (name) => `Buen día ${name}, ¿todo bien? Contame cómo venís esta semana, qué actividad tenés agendada y si hay algún tema del material que quieras repasar juntos.`,
+      (name) => `Hola ${name}, paso un toque para saber cómo andás. ¿Cómo te fue con los contactos de hoy? ¿Cuándo tenés próxima visita? Si te trabaste en algo avisame y lo vemos.`,
+      (name) => `Buen día ${name}, ¿cómo arrancaste? Quería chequear cómo venís con las demos, con el estudio y si necesitás apoyo para confirmar alguna presentación.`,
+      (name) => `Hola ${name}, ¿cómo venís? Contame brevemente cómo te sentís con el ritmo de la oficina, qué tenés para hoy y si te falta algún material.`
+    ];
+
+    const DEFAULT_STATE = {
+      space: "mlc",
+      mlcTab: "equipo",
+      emiTab: "dia",
+      selectedEmpId: "emp-ceci",
+      msgSeed: 0,
+      salesFilter: "Todas",
+      salesChecks: {
+        date: TODAY,
+        manana: false,
+        tarde: false,
+        noche: false
+      },
+      team: [
+        { id: "emp-emi", name: "Emiliano Fuentes", role: "Líder (Demos propias)", status: "Activo", cycleStart: "", sentToday: true, notes: "Responsable general" },
+        { id: "emp-ceci", name: "Ceci", role: "Emprendedora", status: "Activo", cycleStart: "2026-12-16", sentToday: false, notes: "En ciclo de 4 semanas" },
+        { id: "emp-paula", name: "Paula", role: "Emprendedora", status: "Activo", cycleStart: "2026-12-11", sentToday: false, notes: "En ciclo de 4 semanas" },
+        { id: "emp-dayana", name: "Dayana", role: "Emprendedora", status: "Activo", cycleStart: "2026-12-11", sentToday: false, notes: "En ciclo de 4 semanas" }
+      ],
+      activities: [
+        { id: "act-1", empId: "emp-emi", date: "2026-12-22", time: "21:00", title: "Presentación · Agustín Mercado", zone: "Chimbas", status: "Realizada" },
+        { id: "act-2", empId: "emp-ceci", date: "2026-12-23", time: "10:00", title: "Presentación · Vivians Guzmán", zone: "Barrio Luz y Fza 3", status: "Realizada" },
+        { id: "act-3", empId: "emp-emi", date: "2026-12-23", time: "11:00", title: "Presentación · Patricia", zone: "Capital", status: "Pendiente" },
+        { id: "act-4", empId: "emp-ceci", date: "2026-12-26", time: "18:00", title: "Presentación · Aisa", zone: "Capital", status: "Reprogramada" },
+        { id: "act-5", empId: "emp-ceci", date: "2026-12-28", time: "18:00", title: "Presentación · Guillermina Podestá", zone: "Barrio Residencial", status: "Pendiente" },
+        { id: "act-6", empId: "emp-ceci", date: "2026-12-29", time: "11:00", title: "Servicio · Marisa Chacón", zone: "Angaco", status: "Servicio" },
+        { id: "act-7", empId: "emp-ceci", date: "2027-01-04", time: "20:00", title: "Presentación · Héctor Gómez", zone: "Sta Lucía", status: "Pendiente" }
+      ],
+      attendance: [],
+      sales: [
+        {
+          id: "sale-1",
+          empId: "emp-ceci",
+          date: "2026-12-23",
+          client: "Vivians Guzmán",
+          amount: 2100000,
+          referrals: 10,
+          status: "En revisión",
+          note: "Verificar aprobación y estado final"
+        }
+      ],
+      personalTasks: [
+        { id: "t-1", title: "Juntarme con mi novia", time: "20:30", category: "Personal", done: false },
+        { id: "t-2", title: "Revisar estado de ventas (mañana / tarde / noche)", time: "Hoy", category: "Oficina", done: false },
+        { id: "t-3", title: "Caminata 30 minutos", time: "18:00", category: "Salud", done: false }
+      ],
+      nutritionGoal: 1000,
+      meals: [],
+      nutritionHistory: [
+        { day: "Lun", date: "2026-12-22", kcal: 960 },
+        { day: "Mar", date: "2026-12-23", kcal: 1120 },
+        { day: "Mié", date: "2026-12-24", kcal: 980 },
+        { day: "Jue", date: "2026-12-25", kcal: 1250 },
+        { day: "Vie", date: "2026-12-26", kcal: 940 },
+        { day: "Sáb", date: "2026-12-27", kcal: 990 }
+      ],
+      workouts: [
+        { id: "w-1", date: "2026-12-26", group: "Pecho", exercise: "Press inclinado", sets: 2, reps: 8, weight: 60, note: "Cadencia lenta, al fallo" },
+        { id: "w-2", date: "2026-12-26", group: "Espalda", exercise: "Jalon al pecho", sets: 2, reps: 10, weight: 55, note: "Controlado" }
+      ]
+    };
+
+    let state = loadState();
+    let kcalChart = null;
+    let recognition = null;
+    let isListening = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return Object.assign({}, structuredClone(DEFAULT_STATE), JSON.parse(raw));
+      } catch (e) {}
+      return structuredClone(DEFAULT_STATE);
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function uid(p) { return p + "-" + Math.random().toString(36).slice(2, 7) + Date.now().toString(36).slice(-3); }
+    function fmtMoney(n) { return "$" + (Number(n) || 0).toLocaleString("es-AR"); }
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function initials(name) {
+      return String(name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+    }
+    function empName(id) {
+      const m = state.team.find(x => x.id === id);
+      return m ? m.name : "Sin asignar";
+    }
+
+    function showToast(msg, type = "info") {
+      const wrap = document.getElementById("toast-wrap");
+      const el = document.createElement("div");
+      const cls = type === "success" ? "bg-slate-900 text-white border-slate-800"
+        : type === "warn" ? "bg-amber-50 text-amber-900 border-amber-200"
+        : "bg-white text-slate-800 border-slate-200";
+      el.className = `pointer-events-auto modal-sheet px-4 py-3 rounded-2xl border shadow-lg text-sm font-medium flex items-center gap-2.5 ${cls}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === "success" ? "bg-emerald-400" : type === "warn" ? "bg-amber-500" : "bg-blue-600"}"></span><span>${esc(msg)}</span>`;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    function badge(text) {
+      const map = {
+        "Activo": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "Pausa": "bg-slate-100 text-slate-600 border-slate-200",
+        "Realizada": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "Pendiente": "bg-amber-50 text-amber-800 border-amber-200",
+        "Reprogramada": "bg-slate-100 text-slate-700 border-slate-200",
+        "Servicio": "bg-sky-50 text-sky-700 border-sky-200",
+        "Aprobada": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "Desaprobada": "bg-rose-50 text-rose-700 border-rose-200",
+        "En revisión": "bg-amber-50 text-amber-800 border-amber-200",
+        "Cancelada": "bg-slate-100 text-slate-600 border-slate-300",
+        "Asistió": "bg-emerald-50 text-emerald-700 border-emerald-200",
+        "Faltó": "bg-rose-50 text-rose-700 border-rose-200",
+        "Tarde": "bg-amber-50 text-amber-800 border-amber-200",
+        "Justificado": "bg-blue-50 text-blue-700 border-blue-200"
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${map[text] || "bg-slate-100 text-slate-600 border-slate-200"}">${esc(text)}</span>`;
+    }
+
+    function estimateCalories(rawText) {
+      const low = rawText.toLowerCase();
+      // Match grams like "500 g", "500g", "250 gramos"
+      const gramMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|gramos|kg|kilo|kilos)\b/);
+      let grams = null;
+      if (gramMatch) {
+        grams = parseFloat(gramMatch[1].replace(",", "."));
+        if (gramMatch[2].startsWith("k")) grams *= 1000;
+      }
+      // Match unit count like "2 huevos", "3 empanadas"
+      const qtyMatch = low.match(/(\d+)\s+/);
+      const qty = qtyMatch && !gramMatch ? parseInt(qtyMatch[1], 10) : 1;
+
+      const food = FOOD_DB.find(f => f.keys.some(k => low.includes(k)));
+      if (!food) {
+        const est = grams ? Math.round(grams * 1.8) : 250;
+        return { kcal: est, label: rawText.trim(), guessed: true };
+      }
+      if (grams !== null) {
+        return { kcal: Math.round((food.kcalPer100g * grams) / 100), label: `${grams} g de ${food.label}`, guessed: false };
+      }
+      if (food.kcalPerUnit) {
+        return { kcal: Math.round(food.kcalPerUnit * qty), label: `${qty > 1 ? qty + " × " : ""}${food.label}`, guessed: false };
+      }
+      return { kcal: food.kcalPer100g, label: `100 g de ${food.label}`, guessed: false };
+    }
+
+    function getTodayKcal() {
+      return state.meals.filter(m => m.date === TODAY).reduce((s, m) => s + (Number(m.kcal) || 0), 0);
+    }
+
+    function updateHeaderDate() {
+      const d = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+      document.getElementById("header-date").textContent = d.charAt(0).toUpperCase() + d.slice(1) + " · San Juan";
+    }
+
+    function renderNavigation() {
+      const isMlc = state.space === "mlc";
+      const tabs = isMlc ? MLC_TABS : EMI_TABS;
+      const activeTab = isMlc ? state.mlcTab : state.emiTab;
+
+      document.querySelectorAll(".space-btn").forEach(btn => {
+        const active = btn.dataset.space === state.space;
+        btn.className = `space-btn btn-tap ${btn.closest("aside") ? "py-2 rounded-lg text-xs" : "px-2.5 py-1.5 rounded-lg text-[11px]"} font-bold ${active ? "bg-blue-700 text-white shadow-sm" : "text-slate-600 hover:text-slate-900"}`;
+      });
+
+      const side = document.getElementById("sidebar-nav");
+      side.innerHTML = tabs.map(t => {
+        const active = activeTab === t.id;
+        return `
+          <button type="button" data-nav="${t.id}" class="btn-tap w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${active ? "bg-blue-50 text-blue-700 font-semibold" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}">
+            <i data-lucide="${t.icon}" class="w-[18px] h-[18px] ${active ? "text-blue-700" : "text-slate-400"}"></i>
+            ${t.label}
+          </button>
+        `;
+      }).join("");
+
+      const mob = document.getElementById("mobile-nav");
+      mob.innerHTML = `<div class="grid ${isMlc ? "grid-cols-5" : "grid-cols-3"} gap-1 max-w-2xl mx-auto">` + tabs.map(t => {
+        const active = activeTab === t.id;
+        return `
+          <button type="button" data-nav="${t.id}" class="btn-tap flex flex-col items-center justify-center py-1.5 rounded-xl ${active ? "text-blue-700 bg-blue-50" : "text-slate-500"}">
+            <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold mt-0.5 leading-none">${t.label}</span>
+          </button>
+        `;
+      }).join("") + `</div>`;
+
+      document.querySelectorAll("[data-nav]").forEach(b => {
+        b.addEventListener("click", () => {
+          if (state.space === "mlc") state.mlcTab = b.dataset.nav;
+          else state.emiTab = b.dataset.nav;
+          saveState();
+          render();
+        });
+      });
+
+      const current = tabs.find(t => t.id === activeTab);
+      document.getElementById("header-title").textContent = (isMlc ? "MLC Group · " : "Emiliano · ") + (current ? current.label : "");
+    }
+
+    /* ---------------- MLC GROUP VIEWS ---------------- */
+
+    function renderMlcEquipo() {
+      return `
+        <div class="panel-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Equipo de trabajo</h2>
+              <p class="text-sm text-slate-500">Emprendedores activos, ciclos de 4 semanas y gestión de altas o pausas.</p>
+            </div>
+            <button type="button" data-add-emp class="btn-tap px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Sumar emprendedor
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.team.map(m => {
+              const acts = state.activities.filter(a => a.empId === m.id);
+              const sales = state.sales.filter(s => s.empId === m.id);
+              const attYes = state.attendance.filter(a => a.empId === m.id && a.status === "Asistió").length;
+              const attNo = state.attendance.filter(a => a.empId === m.id && a.status === "Faltó").length;
+              const isLeader = m.role.includes("Líder");
+              return `
+                <div class="card p-5 space-y-4">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-12 h-12 rounded-2xl ${isLeader ? "bg-blue-700 text-white" : "bg-blue-50 text-blue-700"} font-bold text-sm flex items-center justify-center shrink-0">${initials(m.name)}</div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <h3 class="font-bold text-base">${esc(m.name)}</h3>
+                          ${badge(m.status)}
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${esc(m.role)}${m.cycleStart ? ` · Inicio ${esc(m.cycleStart)}` : ""}</p>
+                      </div>
+                    </div>
+                    ${!isLeader ? `<button type="button" data-del-emp="${m.id}" class="btn-tap w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ""}
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="rounded-xl bg-slate-50 py-2.5">
+                      <div class="text-base font-bold">${acts.length}</div>
+                      <div class="text-[10px] text-slate-500">Actividades</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 py-2.5">
+                      <div class="text-base font-bold">${sales.length}</div>
+                      <div class="text-[10px] text-slate-500">Ventas</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 py-2.5">
+                      <div class="text-base font-bold">${attYes}/${attNo}</div>
+                      <div class="text-[10px] text-slate-500">Asist / Fal</div>
+                    </div>
+                  </div>
+
+                  <div class="flex gap-2">
+                    <button type="button" data-open-emp-act="${m.id}" class="btn-tap flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">Ver actividad</button>
+                    ${!isLeader ? `<button type="button" data-toggle-emp="${m.id}" class="btn-tap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600">${m.status === "Activo" ? "Pausar" : "Activar"}</button>` : ""}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMlcActividad() {
+      const selEmp = state.team.find(m => m.id === state.selectedEmpId) || state.team[0];
+      const empActs = selEmp ? state.activities.filter(a => a.empId === selEmp.id).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) : [];
+
+      return `
+        <div class="panel-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Actividad por emprendedor</h2>
+              <p class="text-sm text-slate-500">Tocá un cuadradito para ver todo lo que tiene o debe hacer cada uno.</p>
+            </div>
+            <button type="button" data-add-act="${selEmp ? selEmp.id : ""}" class="btn-tap px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Nueva actividad
+            </button>
+          </div>
+
+          <!-- Clickable Entrepreneur Squares -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            ${state.team.map(m => {
+              const all = state.activities.filter(a => a.empId === m.id);
+              const pend = all.filter(a => a.status === "Pendiente" || a.status === "Reprogramada" || a.status === "Servicio").length;
+              const selected = selEmp && selEmp.id === m.id;
+              return `
+                <button type="button" data-pick-emp="${m.id}" class="card-tap text-left p-4 rounded-2xl border transition-all ${selected ? "bg-blue-700 text-white border-blue-700 shadow-lg shadow-blue-700/20" : "bg-white text-slate-900 border-slate-200"}">
+                  <div class="flex items-center justify-between">
+                    <div class="w-10 h-10 rounded-xl ${selected ? "bg-white/20 text-white" : "bg-blue-50 text-blue-700"} font-bold text-xs flex items-center justify-center">${initials(m.name)}</div>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${selected ? "bg-white/20 text-white" : pend ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-700"}">${pend} pend.</span>
+                  </div>
+                  <div class="font-bold text-sm mt-3 truncate">${esc(m.name)}</div>
+                  <div class="text-[11px] ${selected ? "text-blue-100" : "text-slate-500"} mt-0.5">${all.length} actividades totales</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <!-- Selected Entrepreneur Activity Detail -->
+          ${selEmp ? `
+            <div class="card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold">Agenda de ${esc(selEmp.name)}</h3>
+                  <p class="text-xs text-slate-500">Tocá el estado para actualizarla rápido</p>
+                </div>
+                <button type="button" data-add-act="${selEmp.id}" class="text-xs font-semibold text-blue-700 hover:underline">+ Agregar acá</button>
+              </div>
+              <div class="space-y-2.5">
+                ${empActs.length ? empActs.map(a => `
+                  <div class="rounded-2xl bg-slate-50/80 border border-slate-100 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg">${esc(a.date)} · ${esc(a.time)}</span>
+                        <span class="font-semibold text-sm text-slate-900">${esc(a.title)}</span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">${esc(a.zone || "San Juan")}</p>
+                    </div>
+                    <button type="button" data-cycle-act="${a.id}" class="btn-tap shrink-0">${badge(a.status)}</button>
+                  </div>
+                `).join("") : `<div class="text-sm text-slate-500 py-8 text-center">No tiene actividades cargadas todavía.</div>`}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderMlcAsistencia() {
+      const members = state.team.filter(m => !m.role.includes("Líder"));
+      const counts = { "Asistió": 0, "Faltó": 0, "Tarde": 0, "Justificado": 0 };
+      state.attendance.forEach(a => { if (counts[a.status] !== undefined) counts[a.status]++; });
+
+      return `
+        <div class="panel-in space-y-5">
+          <div>
+            <h2 class="text-xl font-bold tracking-tight">Asistencia a la oficina</h2>
+            <p class="text-sm text-slate-500">Registrá quién asistió hoy con un toque o decilo por voz.</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${Object.entries(counts).map(([k, v]) => `
+              <div class="card p-4">
+                <div class="text-xs text-slate-500 font-medium">${k}</div>
+                <div class="text-2xl font-bold mt-1">${v}</div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="card p-5 divide-y divide-slate-100">
+            ${members.map(m => `
+              <div class="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center">${initials(m.name)}</div>
+                  <div>
+                    <div class="font-semibold text-sm">${esc(m.name)}</div>
+                    <div class="text-xs text-slate-500">${TODAY}</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${["Asistió", "Faltó", "Tarde", "Justificado"].map(st => `
+                    <button type="button" data-att="${m.id}" data-att-st="${st}" class="btn-tap px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700">${st}</button>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+          <div class="card p-5">
+            <h3 class="text-sm font-bold mb-3">Historial</h3>
+            ${state.attendance.length ? `
+              <div class="space-y-2 max-h-60 overflow-y-auto">
+                ${state.attendance.map(a => `
+                  <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+                    <span><strong>${esc(empName(a.empId))}</strong> <span class="text-xs text-slate-500 ml-1">${esc(a.date)}</span></span>
+                    ${badge(a.status)}
+                  </div>
+                `).join("")}
+              </div>
+            ` : `<p class="text-sm text-slate-500 py-4 text-center">Sin registros todavía.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMlcSeguimiento() {
+      const members = state.team.filter(m => m.status === "Activo" && !m.role.includes("Líder"));
+      const tpl = FOLLOWUP_TEMPLATES[state.msgSeed % FOLLOWUP_TEMPLATES.length];
+
+      return `
+        <div class="panel-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Seguimiento diario</h2>
+              <p class="text-sm text-slate-500">Cada día te genero un mensajito distinto para chequear actividad, estudio y cómo están.</p>
+            </div>
+            <button type="button" id="shuffle-msg-btn" class="btn-tap px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-sm font-semibold text-blue-700 inline-flex items-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> Otro mensaje
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            ${members.map(m => {
+              const msg = tpl(m.name);
+              return `
+                <div class="card p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center">${initials(m.name)}</div>
+                      <div>
+                        <h3 class="font-bold text-sm">${esc(m.name)}</h3>
+                        <p class="text-xs text-slate-500">${m.sentToday ? "Mensaje enviado hoy" : "Pendiente de enviar hoy"}</p>
+                      </div>
+                    </div>
+                    <button type="button" data-toggle-sent="${m.id}" class="btn-tap px-3 py-1.5 rounded-full text-xs font-semibold border ${m.sentToday ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}">
+                      ${m.sentToday ? "Enviado" : "Marcar enviado"}
+                    </button>
+                  </div>
+                  <div class="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-sm text-slate-700 leading-relaxed">${esc(msg)}</div>
+                  <div class="flex gap-2">
+                    <button type="button" data-copy-msg="${esc(msg)}" class="btn-tap px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar mensaje
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMlcVentas() {
+      const filters = ["Todas", "Aprobada", "Desaprobada", "En revisión", "Cancelada"];
+      const list = state.sales.filter(s => state.salesFilter === "Todas" || s.status === state.salesFilter);
+      const sumBy = (st) => state.sales.filter(s => s.status === st).reduce((a, b) => a + (Number(b.amount) || 0), 0);
+
+      return `
+        <div class="panel-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Ventas y aprobaciones</h2>
+              <p class="text-sm text-slate-500">Asigná cada venta como aprobada, desaprobada o cancelada para darle solución.</p>
+            </div>
+            <button type="button" data-add-sale class="btn-tap px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2">
+              <i data-lucide="plus" class="w-4 h-4"></i> Cargar venta
+            </button>
+          </div>
+
+          <!-- 3x/day review bar -->
+          <div class="card p-4 bg-blue-50/70 border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-blue-900">Control diario de la página de ventas</div>
+              <div class="text-xs text-blue-700/80">Revisá el estado a la mañana, a la tarde y a la noche</div>
+            </div>
+            <div class="flex gap-2">
+              ${["manana", "tarde", "noche"].map(slot => {
+                const label = slot === "manana" ? "Mañana" : slot === "tarde" ? "Tarde" : "Noche";
+                const checked = state.salesChecks[slot];
+                return `
+                  <button type="button" data-sale-check="${slot}" class="btn-tap px-3 py-1.5 rounded-xl text-xs font-semibold border ${checked ? "bg-blue-700 text-white border-blue-700" : "bg-white text-blue-800 border-blue-200"}">
+                    ${checked ? "✓ " : ""}${label}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="card p-4">
+              <div class="text-xs text-emerald-700 font-semibold">Aprobadas</div>
+              <div class="text-lg font-bold mt-1">${fmtMoney(sumBy("Aprobada"))}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-rose-700 font-semibold">Desaprobadas</div>
+              <div class="text-lg font-bold mt-1">${fmtMoney(sumBy("Desaprobada"))}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-amber-700 font-semibold">En revisión</div>
+              <div class="text-lg font-bold mt-1">${fmtMoney(sumBy("En revisión"))}</div>
+            </div>
+            <div class="card p-4">
+              <div class="text-xs text-slate-500 font-semibold">Canceladas</div>
+              <div class="text-lg font-bold mt-1">${fmtMoney(sumBy("Cancelada"))}</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${filters.map(f => `
+              <button type="button" data-sale-filter="${f}" class="btn-tap px-4 py-2 rounded-full text-xs font-semibold border whitespace-nowrap ${state.salesFilter === f ? "bg-blue-700 text-white border-blue-700" : "bg-white text-slate-600 border-slate-200"}">${f}</button>
+            `).join("")}
+          </div>
+
+          <div class="space-y-3">
+            ${list.length ? list.map(s => `
+              <div class="card p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-base">${esc(s.client)}</span>
+                      ${badge(s.status)}
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">${esc(empName(s.empId))} · ${esc(s.date)} · ${s.referrals} referidos</p>
+                  </div>
+                  <div class="text-lg font-bold text-slate-900">${fmtMoney(s.amount)}</div>
+                </div>
+                ${s.note ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">${esc(s.note)}</p>` : ""}
+                <div class="flex flex-wrap gap-1.5">
+                  ${["Aprobada", "Desaprobada", "En revisión", "Cancelada"].map(st => `
+                    <button type="button" data-set-sale="${s.id}" data-sale-st="${st}" class="btn-tap px-3 py-1.5 rounded-lg text-xs font-semibold border ${s.status === st ? "bg-slate-900 text-white border-slate-900" : "bg-white border-slate-200 text-slate-700 hover:border-blue-300"}">${st}</button>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("") : `<div class="card p-8 text-center text-sm text-slate-500">No hay ventas en este filtro.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------------- EMILIANO PERSONAL VIEWS ---------------- */
+
+    function renderEmiDia() {
+      const done = state.personalTasks.filter(t => t.done).length;
+      return `
+        <div class="panel-in space-y-5">
+          <div class="card p-5 sm:p-6 bg-gradient-to-br from-blue-700 to-blue-800 text-white border-0">
+            <p class="text-blue-100 text-xs uppercase font-semibold tracking-wide">Espacio personal</p>
+            <h2 class="text-2xl font-bold mt-1">Tu día, Emiliano</h2>
+            <p class="text-blue-100 text-sm mt-1">Completaste ${done} de ${state.personalTasks.length} actividades personales.</p>
+          </div>
+
+          <form id="add-task-form" class="card p-4 flex flex-col sm:flex-row gap-2.5">
+            <input name="title" required placeholder="Ej. Juntarme con mi novia, trámite, turno..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm" />
+            <input name="time" type="time" value="19:00" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <button type="submit" class="btn-tap px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">Agendar</button>
+          </form>
+
+          <div class="card p-5 divide-y divide-slate-100">
+            ${state.personalTasks.map(t => `
+              <div class="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                <button type="button" data-toggle-task="${t.id}" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                  <span class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${t.done ? "bg-blue-700 border-blue-700 text-white" : "border-slate-300 bg-white"}">
+                    ${t.done ? `<i data-lucide="check" class="w-3.5 h-3.5"></i>` : ""}
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block text-sm font-semibold ${t.done ? "line-through text-slate-400" : "text-slate-900"} truncate">${esc(t.title)}</span>
+                    <span class="block text-xs text-slate-500">${esc(t.time || "Sin hora")} · ${esc(t.category || "Personal")}</span>
+                  </span>
+                </button>
+                <button type="button" data-del-task="${t.id}" class="btn-tap w-8 h-8 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmiNutricion() {
+      const total = getTodayKcal();
+      const goal = Number(state.nutritionGoal) || 1000;
+      const pct = Math.min(100, Math.round((total / goal) * 100));
+      const over = total > goal;
+      const rem = goal - total;
+
+      return `
+        <div class="panel-in space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold tracking-tight">Nutrición y calorías</h2>
+              <p class="text-sm text-slate-500">Escribí o decí qué comiste (ej. “500 g de asado”) y se estima solo.</p>
+            </div>
+            <button type="button" id="edit-goal-btn" class="btn-tap px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-blue-300">Meta: ${goal} kcal</button>
+          </div>
+
+          <!-- Progress Card -->
+          <div class="card p-5 sm:p-6 space-y-4">
+            <div class="flex items-end justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Hoy · ${TODAY}</div>
+                <div class="text-3xl font-bold tracking-tight mt-1 ${over ? "text-rose-600" : "text-slate-900"}">${total} <span class="text-base font-medium text-slate-500">/ ${goal} kcal</span></div>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${over ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"}">
+                ${over ? `Te pasaste ${Math.abs(rem)} kcal` : `Te quedan ${rem} kcal`}
+              </span>
+            </div>
+            <div class="w-full h-4 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${over ? "bg-rose-500" : "bg-blue-700"}" style="width: ${pct}%"></div>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Nota: una meta de 1.000 kcal es muy baja si estás entrenando fuerza; si querés sostenerla, conviene confirmarla con nutricionista o médico.
+            </p>
+          </div>
+
+          <!-- Add Meal -->
+          <form id="add-meal-form" class="card p-4 flex flex-col sm:flex-row gap-2.5">
+            <input name="meal" required placeholder="Ej. 500 g de asado, 2 huevos, 1 milanesa de pollo..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none text-sm" />
+            <input name="kcal" type="number" placeholder="kcal (opcional)" class="sm:w-36 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+            <button type="submit" class="btn-tap px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">Registrar</button>
+          </form>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 card p-5">
+              <h3 class="text-sm font-bold mb-3">Comidas de hoy</h3>
+              ${state.meals.length ? `
+                <div class="space-y-2">
+                  ${state.meals.map(m => `
+                    <div class="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+                      <span class="font-medium text-slate-800 truncate">${esc(m.label)}</span>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-bold text-blue-700">${m.kcal} kcal</span>
+                        <button type="button" data-del-meal="${m.id}" class="text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : `<p class="text-sm text-slate-500 py-6 text-center">Todavía no cargaste comidas hoy.</p>`}
+            </div>
+
+            <div class="lg:col-span-6 card p-5">
+              <h3 class="text-sm font-bold mb-3">Cumplimiento por día</h3>
+              <div class="relative h-52">
+                <canvas id="kcal-chart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEmiEntrenamiento() {
+      const groups = ["Pecho", "Espalda", "Hombros", "Brazos", "Piernas", "Cardio"];
+      return `
+        <div class="panel-in space-y-5">
+          <div>
+            <h2 class="text-xl font-bold tracking-tight">Entrenamiento · Coach Heavy Duty</h2>
+            <p class="text-sm text-slate-500">Cargá ejercicio, series, repeticiones y peso para seguir tu progresión.</p>
+          </div>
+
+          <form id="add-workout-form" class="card p-5 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Grupo muscular</label>
+                <select name="group" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+                  ${groups.map(g => `<option value="${g}">${g}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ejercicio</label>
+                <input name="exercise" required placeholder="Ej. Press banca inclinado" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Series</label>
+                <input name="sets" type="number" min="1" value="2" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Reps</label>
+                <input name="reps" type="number" min="1" value="8" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso (kg)</label>
+                <input name="weight" type="number" min="0" step="0.5" value="60" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <input name="note" placeholder="Cadencia / sensaciones (ej. al fallo, sumar 2.5 kg próxima)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+            <button type="submit" class="btn-tap w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">Guardar serie</button>
+          </form>
+
+          <div class="card p-5 space-y-3">
+            <h3 class="text-sm font-bold">Historial reciente</h3>
+            <div class="space-y-2.5">
+              ${state.workouts.map(w => `
+                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-semibold">${esc(w.group)}</span>
+                      <span class="font-bold text-sm">${esc(w.exercise)}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">${esc(w.date)}${w.note ? ` · ${esc(w.note)}` : ""}</p>
+                  </div>
+                  <div class="text-sm font-bold text-slate-900 shrink-0">${w.sets} × ${w.reps} · ${w.weight} kg</div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKcalChart() {
+      const canvas = document.getElementById("kcal-chart");
+      if (!canvas) return;
+      if (kcalChart) { kcalChart.destroy(); kcalChart = null; }
+      const goal = Number(state.nutritionGoal) || 1000;
+      const items = [...state.nutritionHistory, { day: "Hoy", kcal: getTodayKcal() }];
+      kcalChart = new Chart(canvas, {
+        type: "bar",
+        data: {
+          labels: items.map(i => i.day),
+          datasets: [{
+            data: items.map(i => i.kcal),
+            backgroundColor: items.map(i => i.kcal <= goal ? "#1D4ED8" : "#EF4444"),
+            borderRadius: 8,
+            maxBarThickness: 34
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#EEF2F7" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    /* ---------------- MODALS ---------------- */
+    function openModal(html) {
+      document.getElementById("app-modal-body").innerHTML = html;
+      document.getElementById("app-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+    function closeModal() { document.getElementById("app-modal").classList.add("hidden"); }
+
+    function openAddEmpModal() {
+      openModal(`
+        <form id="f-add-emp" class="p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold">Sumar emprendedor</h3>
+            <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <input name="name" required placeholder="Nombre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <div class="grid grid-cols-2 gap-3">
+            <select name="role" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+              <option value="Emprendedor">Emprendedor</option>
+              <option value="Emprendedora">Emprendedora</option>
+            </select>
+            <input name="cycleStart" type="date" value="${TODAY}" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <button type="submit" class="btn-tap w-full py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold">Guardar</button>
+        </form>
+      `);
+      document.getElementById("f-add-emp").addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const name = fd.get("name").toString().trim();
+        if (!name) return;
+        state.team.push({ id: uid("emp"), name, role: fd.get("role").toString(), status: "Activo", cycleStart: fd.get("cycleStart").toString(), sentToday: false, notes: "Nuevo ingreso" });
+        saveState();
+        closeModal();
+        showToast(`${name} sumado al equipo.`, "success");
+        render();
+      });
+    }
+
+    function openAddActModal(empId) {
+      openModal(`
+        <form id="f-add-act" class="p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold">Nueva actividad</h3>
+            <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <select name="empId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+            ${state.team.map(m => `<option value="${m.id}" ${m.id === empId ? "selected" : ""}>${esc(m.name)}</option>`).join("")}
+          </select>
+          <input name="title" required placeholder="Ej. Presentación · Juan Pérez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <div class="grid grid-cols-2 gap-3">
+            <input name="date" type="date" value="${TODAY}" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <input name="time" type="time" value="18:00" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <input name="zone" placeholder="Zona / Dirección" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <button type="submit" class="btn-tap w-full py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold">Guardar actividad</button>
+        </form>
+      `);
+      document.getElementById("f-add-act").addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.activities.push({
+          id: uid("act"),
+          empId: fd.get("empId").toString(),
+          date: fd.get("date").toString(),
+          time: fd.get("time").toString(),
+          title: fd.get("title").toString().trim(),
+          zone: fd.get("zone").toString().trim() || "San Juan",
+          status: "Pendiente"
+        });
+        state.selectedEmpId = fd.get("empId").toString();
+        saveState();
+        closeModal();
+        showToast("Actividad agregada.", "success");
+        render();
+      });
+    }
+
+    function openAddSaleModal() {
+      openModal(`
+        <form id="f-add-sale" class="p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold">Cargar venta</h3>
+            <button type="button" data-close-modal class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <select name="empId" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+            ${state.team.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}
+          </select>
+          <input name="client" required placeholder="Cliente" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <div class="grid grid-cols-2 gap-3">
+            <input name="amount" type="number" min="0" required placeholder="Monto ($)" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <input name="referrals" type="number" min="0" value="0" placeholder="Referidos" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <select name="status" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">
+            <option value="En revisión">En revisión</option>
+            <option value="Aprobada">Aprobada</option>
+            <option value="Desaprobada">Desaprobada</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+          <input name="note" placeholder="Notas o solución pendiente" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <button type="submit" class="btn-tap w-full py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold">Guardar venta</button>
+        </form>
+      `);
+      document.getElementById("f-add-sale").addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.sales.unshift({
+          id: uid("sale"),
+          empId: fd.get("empId").toString(),
+          date: TODAY,
+          client: fd.get("client").toString().trim(),
+          amount: Number(fd.get("amount")) || 0,
+          referrals: Number(fd.get("referrals")) || 0,
+          status: fd.get("status").toString(),
+          note: fd.get("note").toString().trim()
+        });
+        saveState();
+        closeModal();
+        showToast("Venta registrada.", "success");
+        render();
+      });
+    }
+
+    function bindView() {
+      document.querySelectorAll("[data-add-emp]").forEach(b => b.addEventListener("click", openAddEmpModal));
+      document.querySelectorAll("[data-add-act]").forEach(b => b.addEventListener("click", () => openAddActModal(b.dataset.addAct)));
+      document.querySelectorAll("[data-add-sale]").forEach(b => b.addEventListener("click", openAddSaleModal));
+
+      document.querySelectorAll("[data-pick-emp]").forEach(b => b.addEventListener("click", () => {
+        state.selectedEmpId = b.dataset.pickEmp;
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-open-emp-act]").forEach(b => b.addEventListener("click", () => {
+        state.selectedEmpId = b.dataset.openEmpAct;
+        state.mlcTab = "actividad";
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-toggle-emp]").forEach(b => b.addEventListener("click", () => {
+        const m = state.team.find(x => x.id === b.dataset.toggleEmp);
+        if (!m) return;
+        m.status = m.status === "Activo" ? "Pausa" : "Activo";
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-del-emp]").forEach(b => b.addEventListener("click", () => {
+        const m = state.team.find(x => x.id === b.dataset.delEmp);
+        if (!m) return;
+        openModal(`
+          <div class="p-6 space-y-4">
+            <h3 class="text-lg font-bold">¿Quitar a ${esc(m.name)}?</h3>
+            <p class="text-sm text-slate-600">Se quitará del listado activo de MLC Group.</p>
+            <div class="flex gap-2">
+              <button type="button" data-close-modal class="flex-1 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold">Cancelar</button>
+              <button type="button" id="confirm-del-emp" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold">Quitar</button>
+            </div>
+          </div>
+        `);
+        document.getElementById("confirm-del-emp").addEventListener("click", () => {
+          state.team = state.team.filter(x => x.id !== m.id);
+          saveState();
+          closeModal();
+          render();
+        });
+      }));
+
+      document.querySelectorAll("[data-cycle-act]").forEach(b => b.addEventListener("click", () => {
+        const a = state.activities.find(x => x.id === b.dataset.cycleAct);
+        if (!a) return;
+        const order = ["Pendiente", "Realizada", "Reprogramada", "Servicio"];
+        a.status = order[(order.indexOf(a.status) + 1) % order.length];
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-att]").forEach(b => b.addEventListener("click", () => {
+        state.attendance.unshift({ id: uid("att"), empId: b.dataset.att, date: TODAY, status: b.dataset.attSt });
+        saveState();
+        showToast(`${empName(b.dataset.att)}: ${b.dataset.attSt}`, b.dataset.attSt === "Faltó" ? "warn" : "success");
+        render();
+      }));
+
+      const shuffleBtn = document.getElementById("shuffle-msg-btn");
+      if (shuffleBtn) shuffleBtn.addEventListener("click", () => { state.msgSeed++; saveState(); render(); });
+
+      document.querySelectorAll("[data-toggle-sent]").forEach(b => b.addEventListener("click", () => {
+        const m = state.team.find(x => x.id === b.dataset.toggleSent);
+        if (!m) return;
+        m.sentToday = !m.sentToday;
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-copy-msg]").forEach(b => b.addEventListener("click", () => {
+        const text = b.dataset.copyMsg;
+        try {
+          if (navigator.clipboard) navigator.clipboard.writeText(text);
+          else {
+            const ta = document.createElement("textarea");
+            ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+          }
+          showToast("Mensaje copiado.", "success");
+        } catch (e) { showToast("Copiado manual listo.", "info"); }
+      }));
+
+      document.querySelectorAll("[data-sale-check]").forEach(b => b.addEventListener("click", () => {
+        const slot = b.dataset.saleCheck;
+        state.salesChecks[slot] = !state.salesChecks[slot];
+        saveState();
+        render();
+      }));
+
+      document.querySelectorAll("[data-sale-filter]").forEach(b => b.addEventListener("click", () => {
+        state.salesFilter = b.dataset.saleFilter;
+        render();
+      }));
+
+      document.querySelectorAll("[data-set-sale]").forEach(b => b.addEventListener("click", () => {
+        const s = state.sales.find(x => x.id === b.dataset.setSale);
+        if (!s) return;
+        s.status = b.dataset.saleSt;
+        saveState();
+        showToast(`${s.client}: ${s.status}`, s.status === "Aprobada" ? "success" : "info");
+        render();
+      }));
+
+      const taskForm = document.getElementById("add-task-form");
+      if (taskForm) taskForm.addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.personalTasks.unshift({ id: uid("t"), title: fd.get("title").toString().trim(), time: fd.get("time").toString(), category: "Personal", done: false });
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll("[data-toggle-task]").forEach(b => b.addEventListener("click", () => {
+        const t = state.personalTasks.find(x => x.id === b.dataset.toggleTask);
+        if (t) { t.done = !t.done; saveState(); render(); }
+      }));
+      document.querySelectorAll("[data-del-task]").forEach(b => b.addEventListener("click", () => {
+        state.personalTasks = state.personalTasks.filter(x => x.id !== b.dataset.delTask);
+        saveState();
+        render();
+      }));
+
+      const mealForm = document.getElementById("add-meal-form");
+      if (mealForm) mealForm.addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const text = fd.get("meal").toString().trim();
+        const customKcal = fd.get("kcal").toString().trim();
+        const est = estimateCalories(text);
+        const kcal = customKcal ? Number(customKcal) : est.kcal;
+        state.meals.unshift({ id: uid("m"), date: TODAY, label: est.label, kcal });
+        saveState();
+        showToast(`${est.label}: ${kcal} kcal registradas`, "success");
+        render();
+      });
+
+      document.querySelectorAll("[data-del-meal]").forEach(b => b.addEventListener("click", () => {
+        state.meals = state.meals.filter(x => x.id !== b.dataset.delMeal);
+        saveState();
+        render();
+      }));
+
+      const editGoalBtn = document.getElementById("edit-goal-btn");
+      if (editGoalBtn) editGoalBtn.addEventListener("click", () => {
+        openModal(`
+          <form id="f-goal" class="p-6 space-y-4">
+            <h3 class="text-lg font-bold">Meta diaria de calorías</h3>
+            <input name="goal" type="number" min="500" value="${state.nutritionGoal}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            <button type="submit" class="btn-tap w-full py-3 rounded-xl bg-blue-700 text-white text-sm font-semibold">Actualizar meta</button>
+          </form>
+        `);
+        document.getElementById("f-goal").addEventListener("submit", e => {
+          e.preventDefault();
+          const val = Number(new FormData(e.target).get("goal")) || 1000;
+          state.nutritionGoal = val;
+          saveState();
+          closeModal();
+          render();
+        });
+      });
+
+      const wForm = document.getElementById("add-workout-form");
+      if (wForm) wForm.addEventListener("submit", e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.workouts.unshift({
+          id: uid("w"),
+          date: TODAY,
+          group: fd.get("group").toString(),
+          exercise: fd.get("exercise").toString().trim(),
+          sets: Number(fd.get("sets")) || 1,
+          reps: Number(fd.get("reps")) || 1,
+          weight: Number(fd.get("weight")) || 0,
+          note: fd.get("note").toString().trim()
+        });
+        saveState();
+        showToast("Ejercicio guardado en tu historial.", "success");
+        render();
+      });
+    }
+
+    function render() {
+      renderNavigation();
+      const main = document.getElementById("app-main");
+      if (state.space === "mlc") {
+        if (state.mlcTab === "equipo") main.innerHTML = renderMlcEquipo();
+        else if (state.mlcTab === "actividad") main.innerHTML = renderMlcActividad();
+        else if (state.mlcTab === "asistencia") main.innerHTML = renderMlcAsistencia();
+        else if (state.mlcTab === "seguimiento") main.innerHTML = renderMlcSeguimiento();
+        else if (state.mlcTab === "ventas") main.innerHTML = renderMlcVentas();
+      } else {
+        if (state.emiTab === "dia") main.innerHTML = renderEmiDia();
+        else if (state.emiTab === "nutricion") main.innerHTML = renderEmiNutricion();
+        else if (state.emiTab === "entrenamiento") main.innerHTML = renderEmiEntrenamiento();
+      }
+      lucide.createIcons();
+      bindView();
+      if (state.space === "emiliano" && state.emiTab === "nutricion") setTimeout(renderKcalChart, 40);
+    }
+
+    /* ---------------- PACHULI PARTICLE ORB (JARVIS STYLE) ---------------- */
+    let orbAnimId = null;
+    let orbState = "idle"; // idle | listening | speaking
+    let orbAngle = 0;
+
+    function startOrb() {
+      const canvas = document.getElementById("pachuli-orb");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (orbAnimId) cancelAnimationFrame(orbAnimId);
+
+      const points = [];
+      const total = 240;
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < total; i++) {
+        const y = 1 - (i / (total - 1)) * 2;
+        const r = Math.sqrt(1 - y * y);
+        const theta = golden * i;
+        points.push({ x: Math.cos(theta) * r, y, z: Math.sin(theta) * r });
+      }
+
+      function draw() {
+        const w = canvas.width, h = canvas.height;
+        const cx = w / 2, cy = h / 2;
+        ctx.clearRect(0, 0, w, h);
+
+        const speed = orbState === "speaking" ? 0.032 : orbState === "listening" ? 0.022 : 0.008;
+        orbAngle += speed;
+        const pulse = orbState === "speaking"
+          ? 1 + Math.sin(orbAngle * 6) * 0.09
+          : orbState === "listening"
+          ? 1 + Math.sin(orbAngle * 4) * 0.05
+          : 1 + Math.sin(orbAngle * 1.8) * 0.02;
+        const rad = 64 * pulse;
+
+        // Soft outer ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 15, 0, Math.PI * 2);
+        ctx.strokeStyle = orbState === "listening" ? "rgba(16, 185, 129, 0.25)" : "rgba(29, 78, 216, 0.14)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        const cosA = Math.cos(orbAngle), sinA = Math.sin(orbAngle);
+        const cosX = Math.cos(0.32), sinX = Math.sin(0.32);
+
+        points.forEach(pt => {
+          const rx = pt.x * cosA - pt.z * sinA;
+          const rz1 = pt.x * sinA + pt.z * cosA;
+          const ry = pt.y * cosX - rz1 * sinX;
+          const rz = pt.y * sinX + rz1 * cosX;
+
+          const scale = (rz + 2.4) / 3.4;
+          const px = cx + rx * rad * (0.85 + scale * 0.18);
+          const py = cy + ry * rad * (0.85 + scale * 0.18);
+          const alpha = Math.max(0.15, Math.min(0.95, (rz + 1) / 1.9));
+          const dotSize = Math.max(1.1, 2.7 * scale);
+
+          ctx.beginPath();
+          ctx.arc(px, py, dotSize, 0, Math.PI * 2);
+          ctx.fillStyle = orbState === "listening"
+            ? `rgba(16, 185, 129, ${alpha})`
+            : `rgba(29, 78, 216, ${alpha})`;
+          ctx.fill();
+        });
+
+        orbAnimId = requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    function populateVoices() {
+      const sel = document.getElementById("voice-select");
+      if (!sel || !("speechSynthesis" in window)) return;
+      const voices = (window.speechSynthesis.getVoices() || []).filter(v => /^es/i.test(v.lang));
+      if (!voices.length) return;
+      const current = sel.value;
+      sel.innerHTML = `<option value="">Automática (Español Argentina)</option>` +
+        voices.map(v => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+      if (current) sel.value = current;
+    }
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    /* ---------------- PACHULI VOICE ENGINE ---------------- */
+    let pachuliMode = false;
+    let isSpeaking = false;
+
+    function pickSpanishVoice() {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const sel = document.getElementById("voice-select");
+        if (sel && sel.value) {
+          const exact = voices.find(v => v.name === sel.value);
+          if (exact) return exact;
+        }
+        return (
+          voices.find(v => /es[-_]AR/i.test(v.lang) && /premium|enhanced|mejorada/i.test(v.name)) ||
+          voices.find(v => /es[-_]AR/i.test(v.lang)) ||
+          voices.find(v => /es[-_]UY/i.test(v.lang)) ||
+          voices.find(v => /es[-_]US|es[-_]MX|es[-_]419/i.test(v.lang)) ||
+          voices.find(v => /^es/i.test(v.lang)) ||
+          null
+        );
+      } catch (e) { return null; }
+    }
+
+    let audioStarted = false;
+    function unlockAudio() {
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.getVoices();
+          window.speechSynthesis.resume();
+        }
+      } catch (e) {}
+    }
+    document.addEventListener("pointerdown", unlockAudio, { once: true });
+
+    function speak(text) {
+      const box = document.getElementById("voice-reply");
+      if (box) box.textContent = text;
+      const hint = document.getElementById("audio-hint");
+      if (!("speechSynthesis" in window)) {
+        if (hint) hint.classList.remove("hidden");
+        return;
+      }
+      try {
+        const synth = window.speechSynthesis;
+        if (synth.speaking || synth.pending) synth.cancel();
+        synth.resume();
+
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "es-AR";
+        u.rate = 0.98;
+        u.pitch = 0.96;
+        u.volume = 1;
+        const v = pickSpanishVoice();
+        if (v) { u.voice = v; u.lang = v.lang || "es-AR"; }
+
+        audioStarted = false;
+        isSpeaking = true;
+        orbState = "speaking";
+        const eq = document.getElementById("eq-bars");
+        if (eq) { eq.classList.add("eq-active"); eq.classList.remove("opacity-0"); }
+
+        u.onstart = () => {
+          audioStarted = true;
+          if (hint) hint.classList.add("hidden");
+        };
+        u.onend = () => {
+          isSpeaking = false;
+          orbState = pachuliMode ? "listening" : "idle";
+          if (eq) { eq.classList.remove("eq-active"); if (!pachuliMode) eq.classList.add("opacity-0"); }
+          if (pachuliMode && !isListening) startContinuousPachuli();
+        };
+        u.onerror = () => {
+          isSpeaking = false;
+          orbState = "idle";
+          if (eq) { eq.classList.remove("eq-active"); eq.classList.add("opacity-0"); }
+          if (hint) hint.classList.remove("hidden");
+        };
+
+        if (pachuliMode && recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+
+        setTimeout(() => {
+          try {
+            synth.speak(u);
+            setTimeout(() => {
+              if (!audioStarted && hint) hint.classList.remove("hidden");
+            }, 1200);
+          } catch (e) {
+            if (hint) hint.classList.remove("hidden");
+          }
+        }, 40);
+      } catch (e) {
+        isSpeaking = false;
+        if (hint) hint.classList.remove("hidden");
+      }
+    }
+
+    function runVoice(raw, fromWakeMode = false) {
+      let text = String(raw || "").trim();
+      let low = text.toLowerCase();
+      if (!low) return;
+
+      const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
+      const hasWake = /pachuli|pachulí|pachuly/i.test(low);
+      // Only require wake word when the modal is CLOSED (background hands-free mode)
+      if (fromWakeMode && !vmOpen && !hasWake) return;
+
+      if (hasWake) {
+        // Auto-open Pachuli chat modal no matter which tab Emiliano is currently on
+        const vm = document.getElementById("voice-modal");
+        if (vm && vm.classList.contains("hidden")) openVoice();
+        text = text.replace(/(?:hola|che|ey|hey|oye)?\s*pachul[iíy][,.:!?]*/ig, "").trim();
+        low = text.toLowerCase();
+        // Pure greeting to Pachuli
+        if (!low || low === "como estas" || low === "cómo estás" || low === "todo bien" || low === "que onda" || low === "qué onda") {
+          const replies = [
+            "¡Todo diez puntos, Emi! Acá estoy listo. Decime qué encaramos hoy.",
+            "¡Che, todo bárbaro! Contame qué querés ver: ¿MLC Group o tus cosas personales?",
+            "Acá al pie del cañón, Emi. Decime qué necesitás y lo movemos."
+          ];
+          speak(replies[Math.floor(Math.random() * replies.length)]);
+          return;
+        }
+        if (low.includes("descans") || low.includes("apag")) {
+          speak("Listo Emi, a descansar. Cuando me necesites, tirame un Hola Pachuli.");
+          setTimeout(() => { closeVoice(); }, 2200);
+          return;
+        }
+      }
+
+      // Nutrition command: "comí 500 g de asado"
+      if (low.includes("comi") || low.includes("comí") || low.includes("almorc") || low.includes("cen")) {
+        const cleaned = raw.replace(/^(com[ií]|almorc[eé]|cen[eé])\s*/i, "").trim();
+        const est = estimateCalories(cleaned);
+        state.meals.unshift({ id: uid("m"), date: TODAY, label: est.label, kcal: est.kcal });
+        state.space = "emiliano";
+        state.emiTab = "nutricion";
+        saveState();
+        render();
+        speak(`Anotado: ${est.label}, aproximadamente ${est.kcal} calorías. Hoy llevás ${getTodayKcal()} de ${state.nutritionGoal}.`);
+        return;
+      }
+
+      // Sales status check
+      if (low.includes("venta")) {
+        const rev = state.sales.filter(s => s.status === "En revisión" || s.status === "Desaprobada").length;
+        state.space = "mlc";
+        state.mlcTab = "ventas";
+        saveState();
+        render();
+        speak(`Tenés ${state.sales.length} ventas cargadas y ${rev} para revisar o resolver. Acordate de chequearlas a la mañana, tarde y noche.`);
+        return;
+      }
+
+      // Attendance
+      const emp = state.team.find(m => low.includes(m.name.toLowerCase().split(" ")[0]));
+      if (emp && (low.includes("falt") || low.includes("vino") || low.includes("tarde"))) {
+        const st = low.includes("falt") ? "Faltó" : low.includes("tarde") ? "Tarde" : "Asistió";
+        state.attendance.unshift({ id: uid("att"), empId: emp.id, date: TODAY, status: st });
+        state.space = "mlc";
+        state.mlcTab = "asistencia";
+        saveState();
+        render();
+        speak(`Listo, registré a ${emp.name} como ${st} en la asistencia de oficina.`);
+        return;
+      }
+
+      // Daily summary — detallado actividad por actividad
+      if (low.includes("hoy") || low.includes("resumen") || low.includes("hola")) {
+        const lines = ["Buen día, Emi. Este es tu detalle actividad por actividad:"];
+
+        const pendActs = state.activities
+          .filter(a => a.status === "Pendiente" || a.status === "Reprogramada" || a.status === "Servicio")
+          .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+        lines.push("\nMLC Group · Actividades:");
+        if (pendActs.length) {
+          pendActs.forEach((a, i) => {
+            lines.push(`${i + 1}. ${a.title} (${empName(a.empId)}) · ${a.date} ${a.time} · ${a.zone} [${a.status}]`);
+          });
+        } else {
+          lines.push("- No tenés actividades pendientes.");
+        }
+
+        const pendSeg = state.team.filter(m => m.status === "Activo" && !m.role.includes("Líder") && !m.sentToday);
+        lines.push("\nSeguimiento diario (mensajito):");
+        if (pendSeg.length) {
+          pendSeg.forEach(m => lines.push(`- Escribirle a ${m.name} para ver cómo va, cuándo tiene actividad y cómo va con el estudio.`));
+        } else {
+          lines.push("- Ya enviaste todos los seguimientos de hoy.");
+        }
+
+        const salesToCheck = state.sales.filter(s => s.status === "En revisión" || s.status === "Desaprobada");
+        const pendingSlots = [];
+        if (!state.salesChecks.manana) pendingSlots.push("mañana");
+        if (!state.salesChecks.tarde) pendingSlots.push("tarde");
+        if (!state.salesChecks.noche) pendingSlots.push("noche");
+        lines.push("\nVentas a revisar:");
+        if (salesToCheck.length) {
+          salesToCheck.forEach(s => lines.push(`- ${s.client} (${empName(s.empId)}) · ${fmtMoney(s.amount)} [${s.status}]`));
+        } else {
+          lines.push("- No tenés ventas pendientes de revisión.");
+        }
+        if (pendingSlots.length) {
+          lines.push(`- Revisar página de ventas: ${pendingSlots.join(", ")}.`);
+        }
+
+        const pendPers = state.personalTasks.filter(t => !t.done);
+        lines.push("\nEmiliano · Mi día:");
+        if (pendPers.length) {
+          pendPers.forEach((t, i) => lines.push(`${i + 1}. ${t.title}${t.time ? ` (${t.time})` : ""}`));
+        } else {
+          lines.push("- Todas tus tareas personales están completas.");
+        }
+        lines.push(`- Nutrición hoy: ${getTodayKcal()} de ${state.nutritionGoal} kcal.`);
+
+        speak(lines.join("\n"));
+        return;
+      }
+
+      speak(`Escuché "${raw}". Probá con "¿qué tengo que hacer hoy?", "comí 500 g de asado", "Ceci faltó" o "estado de ventas".`);
+    }
+
+    function openVoice() {
+      document.getElementById("voice-modal").classList.remove("hidden");
+      lucide.createIcons();
+      populateVoices();
+      startOrb();
+    }
+    function updatePachuliUI() {
+      const btn = document.getElementById("pachuli-toggle");
+      const dot = document.getElementById("pachuli-dot");
+      const lbl = document.getElementById("pachuli-label");
+      const hBtn = document.getElementById("header-voice-btn");
+      if (!btn || !dot || !lbl) return;
+      if (pachuliMode) {
+        btn.className = "btn-tap px-4 py-2 rounded-full text-xs font-semibold border border-blue-200 bg-blue-50 text-blue-800 inline-flex items-center gap-2";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        lbl.textContent = "Pachuli escuchando (tocá para pausar)";
+        if (hBtn) hBtn.querySelector("span").textContent = "Pachuli ON";
+      } else {
+        btn.className = "btn-tap px-4 py-2 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-blue-300 inline-flex items-center gap-2";
+        dot.className = "w-2 h-2 rounded-full bg-slate-300";
+        lbl.textContent = "Activar escucha “Pachuli”";
+        if (hBtn) hBtn.querySelector("span").textContent = "Voz";
+      }
+    }
+
+    let silenceTimer = null;
+    let lastTranscript = "";
+
+    function clearSilenceTimer() {
+      if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+    }
+
+    function stopRecognizer() {
+      clearSilenceTimer();
+      isListening = false;
+      const eq = document.getElementById("eq-bars");
+      if (eq && !isSpeaking) { eq.classList.remove("eq-active"); eq.classList.add("opacity-0"); }
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+    }
+
+    function finishTranscriptAndReply(txt, fromWakeMode) {
+      clearSilenceTimer();
+      const clean = String(txt || "").trim();
+      lastTranscript = "";
+      if (!clean) return;
+      document.getElementById("voice-status").textContent = `“${clean}”`;
+      runVoice(clean, fromWakeMode);
+    }
+
+    function startContinuousPachuli() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        document.getElementById("voice-status").textContent = "Este navegador no habilita micrófono acá; escribí o tocá un botón abajo.";
+        pachuliMode = false;
+        updatePachuliUI();
+        return;
+      }
+      stopRecognizer();
+      lastTranscript = "";
+      try {
+        recognition = new SR();
+        recognition.lang = "es-AR";
+        recognition.continuous = false; // More reliable on iPad Safari than continuous=true
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          if (!isSpeaking) orbState = "listening";
+          const eq = document.getElementById("eq-bars");
+          if (eq) { eq.classList.add("eq-active"); eq.classList.remove("opacity-0"); }
+          const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
+          document.getElementById("voice-status").textContent = vmOpen
+            ? "Escuchando… hablá y frená un segundo"
+            : "Pachuli escuchando…";
+        };
+
+        recognition.onresult = (e) => {
+          let full = "";
+          let gotFinal = false;
+          for (let i = 0; i < e.results.length; i++) {
+            full += e.results[i][0].transcript + " ";
+            if (e.results[i].isFinal) gotFinal = true;
+          }
+          full = full.trim();
+          if (!full) return;
+          lastTranscript = full;
+          document.getElementById("voice-status").textContent = `Escuchando: “${full}”`;
+
+          // If wake word is heard while modal is closed, open modal immediately!
+          if (/pachuli|pachulí|pachuly/i.test(full)) {
+            const vm = document.getElementById("voice-modal");
+            if (vm && vm.classList.contains("hidden")) openVoice();
+          }
+
+          clearSilenceTimer();
+          if (gotFinal) {
+            try { recognition.stop(); } catch (err) {}
+            finishTranscriptAndReply(full, pachuliMode);
+          } else {
+            // Auto-answer after 1.3s pause so it never gets stuck listening forever
+            silenceTimer = setTimeout(() => {
+              const t = lastTranscript;
+              stopRecognizer();
+              finishTranscriptAndReply(t, pachuliMode);
+            }, 1300);
+          }
+        };
+
+        recognition.onerror = (ev) => {
+          clearSilenceTimer();
+          isListening = false;
+          if (ev && (ev.error === "not-allowed" || ev.error === "service-not-allowed")) {
+            pachuliMode = false;
+            updatePachuliUI();
+            document.getElementById("voice-status").textContent = "Permiso de micrófono bloqueado. Permitilo en Safari o usá el texto.";
+            return;
+          }
+          if (pachuliMode && !isSpeaking) {
+            setTimeout(() => { if (pachuliMode && !isSpeaking && !isListening) startContinuousPachuli(); }, 500);
+          }
+        };
+
+        recognition.onend = () => {
+          clearSilenceTimer();
+          const pending = lastTranscript;
+          isListening = false;
+          const eq = document.getElementById("eq-bars");
+          if (eq && !isSpeaking) { eq.classList.remove("eq-active"); eq.classList.add("opacity-0"); }
+          if (pending) {
+            finishTranscriptAndReply(pending, pachuliMode);
+            return;
+          }
+          if (pachuliMode && !isSpeaking) {
+            orbState = "idle";
+            setTimeout(() => { if (pachuliMode && !isSpeaking && !isListening) startContinuousPachuli(); }, 350);
+          } else if (!isSpeaking) {
+            orbState = "idle";
+          }
+        };
+
+        recognition.start();
+      } catch (e) {
+        pachuliMode = false;
+        updatePachuliUI();
+        document.getElementById("voice-status").textContent = "No se pudo iniciar el micrófono. Escribí tu orden abajo.";
+      }
+    }
+
+    function togglePachuliMode() {
+      unlockAudio();
+      pachuliMode = !pachuliMode;
+      updatePachuliUI();
+      if (pachuliMode) {
+        startContinuousPachuli();
+        showToast("Modo escucha “Pachuli” activado.", "success");
+      } else {
+        stopRecognizer();
+        orbState = "idle";
+        document.getElementById("voice-status").textContent = "Escucha pausada";
+      }
+    }
+
+    function closeVoice() {
+      if (!pachuliMode) {
+        stopRecognizer();
+      }
+      if (orbAnimId) { cancelAnimationFrame(orbAnimId); orbAnimId = null; }
+      orbState = "idle";
+      document.getElementById("voice-modal").classList.add("hidden");
+    }
+
+    function toggleMic() {
+      unlockAudio();
+      if (isListening) {
+        const pending = lastTranscript;
+        stopRecognizer();
+        if (pending) {
+          finishTranscriptAndReply(pending, false);
+        } else {
+          document.getElementById("voice-status").textContent = "Tocá Hablar ahora y decime tu pregunta";
+        }
+        return;
+      }
+      startContinuousPachuli();
+    }
+
+    // Global events
+    document.querySelectorAll(".space-btn").forEach(btn => btn.addEventListener("click", () => {
+      state.space = btn.dataset.space;
+      saveState();
+      render();
+    }));
+    document.getElementById("sidebar-voice-btn").addEventListener("click", openVoice);
+    document.getElementById("header-voice-btn").addEventListener("click", openVoice);
+    document.getElementById("mic-btn").addEventListener("click", toggleMic);
+    document.getElementById("pachuli-orb").addEventListener("click", toggleMic);
+    document.getElementById("pachuli-toggle").addEventListener("click", togglePachuliMode);
+    document.getElementById("test-voice-btn").addEventListener("click", () => {
+      unlockAudio();
+      speak("Hola Emi, soy Pachuli. Si me escuchás bien, ya estamos listos para arrancar.");
+    });
+    document.querySelectorAll("[data-close-voice]").forEach(el => el.addEventListener("click", closeVoice));
+    document.getElementById("app-modal").addEventListener("click", e => { if (e.target.closest("[data-close-modal]")) closeModal(); });
+    document.querySelectorAll(".quick-cmd").forEach(b => b.addEventListener("click", () => runVoice(b.dataset.cmd)));
+    document.getElementById("voice-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const inp = document.getElementById("voice-input");
+      if (!inp.value.trim()) return;
+      runVoice(inp.value);
+      inp.value = "";
+    });
+    document.getElementById("export-btn").addEventListener("click", () => {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = `mlc-emiliano-backup-${TODAY}.json`; a.click();
+        URL.revokeObjectURL(url);
+        showToast("Respaldo descargado.", "success");
+      } catch (e) {}
+    });
+    document.getElementById("reset-btn").addEventListener("click", () => {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-bold">¿Reiniciar datos?</h3>
+          <p class="text-sm text-slate-600">Se vuelven a cargar los datos iniciales de ejemplo.</p>
+          <div class="flex gap-2">
+            <button type="button" data-close-modal class="flex-1 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold">Cancelar</button>
+            <button type="button" id="do-reset" class="flex-1 py-2.5 rounded-xl bg-blue-700 text-white text-sm font-semibold">Reiniciar</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("do-reset").addEventListener("click", () => {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+        closeModal();
+        render();
+      });
+    });
+
+    updateHeaderDate();
+    render();
+
+    // Auto-launch Pachuli when opened from Siri Shortcut: ?voz=1
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("voz") === "1" || window.location.hash === "#voz") {
+        setTimeout(() => {
+          openVoice();
+          document.getElementById("voice-status").textContent = "Listo Emi · Tocá la esfera o Hablar ahora";
+        }, 180);
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
