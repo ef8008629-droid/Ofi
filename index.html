@@ -207,6 +207,23 @@
           <button type="button" class="quick-cmd btn-tap px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-medium" data-cmd="Descansá Pachuli">Descansar</button>
         </div>
 
+        <!-- Local Gemini API Key (never stored in GitHub) -->
+        <details class="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-700 flex items-center justify-between select-none">
+            <span>Cerebro IA de Pachuli (Gemini API · solo en este iPad)</span>
+            <span id="ai-key-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Sin clave</span>
+          </summary>
+          <div class="pt-3 space-y-2">
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Pegá tu clave de Google AI Studio. Se guarda únicamente en este dispositivo (nunca se sube a GitHub) y le permite a Pachuli entender y ejecutar cualquier pedido libre.
+            </p>
+            <div class="flex gap-2">
+              <input id="gemini-key-input" type="password" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-blue-500" />
+              <button id="save-key-btn" type="button" class="btn-tap px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-semibold">Guardar</button>
+            </div>
+          </div>
+        </details>
+
         <!-- Argentine Voice Selector -->
         <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1 border-t border-slate-100">
           <label for="voice-select" class="text-[11px] font-semibold text-slate-500 shrink-0">Voz:</label>
@@ -1524,13 +1541,196 @@
       }
     }
 
+    const GEMINI_KEY_STORAGE = "pachuli_gemini_api_key";
+
+    function getGeminiKey() {
+      try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (e) { return ""; }
+    }
+
+    function updateKeyBadge() {
+      const b = document.getElementById("ai-key-badge");
+      const inp = document.getElementById("gemini-key-input");
+      const k = getGeminiKey();
+      if (b) {
+        b.textContent = k ? "Conectado" : "Sin clave";
+        b.className = k
+          ? "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800"
+          : "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600";
+      }
+      if (inp && k && !inp.value) inp.value = k;
+    }
+
+    function findEmpByName(name) {
+      if (!name) return null;
+      const low = String(name).toLowerCase().trim();
+      return state.team.find(m => m.name.toLowerCase().includes(low) || low.includes(m.name.toLowerCase().split(" ")[0])) || null;
+    }
+
+    function executeAIActions(actions) {
+      if (!Array.isArray(actions)) return;
+      actions.forEach(a => {
+        if (!a || !a.type) return;
+        if (a.type === "add_entrepreneur" && a.name) {
+          if (!findEmpByName(a.name)) {
+            state.team.push({
+              id: uid("emp"),
+              name: String(a.name).trim(),
+              role: a.role || "Emprendedor",
+              status: "Activo",
+              cycleStart: TODAY,
+              sentToday: false,
+              notes: "Nuevo ingreso"
+            });
+          }
+        } else if (a.type === "log_attendance" && a.name) {
+          const emp = findEmpByName(a.name);
+          if (emp) state.attendance.unshift({ id: uid("att"), empId: emp.id, date: TODAY, status: a.status || "Asistió" });
+        } else if (a.type === "add_activity" && a.title) {
+          const emp = findEmpByName(a.ownerName) || state.team[0];
+          if (emp) {
+            state.activities.push({
+              id: uid("act"),
+              empId: emp.id,
+              date: a.date || TODAY,
+              time: a.time || "18:00",
+              title: a.title,
+              zone: a.zone || "San Juan",
+              status: a.status || "Pendiente"
+            });
+            state.selectedEmpId = emp.id;
+          }
+        } else if (a.type === "set_sale_status" && a.client) {
+          const sItem = state.sales.find(x => x.client.toLowerCase().includes(String(a.client).toLowerCase()));
+          if (sItem) {
+            if (a.status) sItem.status = a.status;
+            if (a.note) sItem.note = a.note;
+          }
+        } else if (a.type === "add_sale" && a.client) {
+          const emp = findEmpByName(a.ownerName) || state.team[0];
+          state.sales.unshift({
+            id: uid("sale"),
+            empId: emp.id,
+            date: TODAY,
+            client: a.client,
+            amount: Number(a.amount) || 0,
+            referrals: Number(a.referrals) || 0,
+            status: a.status || "En revisión",
+            note: a.note || ""
+          });
+        } else if (a.type === "add_personal_task" && a.title) {
+          state.personalTasks.unshift({ id: uid("t"), title: a.title, time: a.time || "", category: a.category || "Personal", done: false });
+        } else if (a.type === "toggle_personal_task" && a.title) {
+          const t = state.personalTasks.find(x => x.title.toLowerCase().includes(String(a.title).toLowerCase()));
+          if (t) t.done = a.done !== undefined ? Boolean(a.done) : !t.done;
+        } else if (a.type === "add_meal" && a.label) {
+          state.meals.unshift({ id: uid("m"), date: TODAY, label: a.label, kcal: Number(a.kcal) || estimateCalories(a.label).kcal });
+        } else if (a.type === "add_workout" && a.exercise) {
+          state.workouts.unshift({
+            id: uid("w"),
+            date: TODAY,
+            group: a.group || "Pecho",
+            exercise: a.exercise,
+            sets: Number(a.sets) || 2,
+            reps: Number(a.reps) || 8,
+            weight: Number(a.weight) || 0,
+            note: a.note || ""
+          });
+        } else if (a.type === "mark_followup_sent" && a.name) {
+          const emp = findEmpByName(a.name);
+          if (emp) emp.sentToday = true;
+        } else if (a.type === "switch_view") {
+          if (a.space === "mlc" || a.space === "emiliano") state.space = a.space;
+          if (a.tab) {
+            if (state.space === "mlc") state.mlcTab = a.tab;
+            else state.emiTab = a.tab;
+          }
+        }
+      });
+      saveState();
+      render();
+    }
+
+    async function askPachuliGemini(userText) {
+      const apiKey = getGeminiKey();
+      if (!apiKey) return false;
+      const statusEl = document.getElementById("voice-status");
+      if (statusEl) statusEl.textContent = "Pachuli pensando…";
+      orbState = "speaking";
+
+      const snapshot = {
+        fecha: TODAY,
+        espacioActual: state.space,
+        equipo: state.team,
+        actividades: state.activities,
+        asistencia: state.attendance.slice(0, 15),
+        ventas: state.sales,
+        chequeoVentasHoy: state.salesChecks,
+        tareasPersonales: state.personalTasks,
+        metaCalorias: state.nutritionGoal,
+        caloriasHoy: getTodayKcal(),
+        comidasHoy: state.meals,
+        entrenamientos: state.workouts.slice(0, 8)
+      };
+
+      const systemPrompt = `Sos Pachuli, el asistente personal por voz de Emiliano Fuentes en San Juan, Argentina.
+Hablá siempre en español de Argentina (voseo), cálido, directo, claro y natural (con humor sutil cuando suma, nunca robótico).
+REGLA CLAVE: si Emiliano pregunta qué tiene que hacer hoy, detallá TODAS las actividades UNA POR UNA (actividades de MLC Group con nombre, fecha, hora y zona; a quién mandarle seguimiento; qué ventas revisar y en qué turno mañana/tarde/noche; tareas personales de Emiliano con hora; y calorías de hoy vs meta).
+Devolvé EXCLUSIVAMENTE JSON válido con este formato:
+{
+  "reply": "texto hablado natural para responderle a Emiliano",
+  "actions": [
+    // Opcional: acciones reales sobre la app. Tipos válidos:
+    // {"type":"add_entrepreneur","name":"...","role":"Emprendedor|Emprendedora"}
+    // {"type":"log_attendance","name":"...","status":"Asistió|Faltó|Tarde|Justificado"}
+    // {"type":"add_activity","ownerName":"...","title":"...","date":"YYYY-MM-DD","time":"HH:MM","zone":"...","status":"Pendiente|Realizada|Reprogramada|Servicio"}
+    // {"type":"set_sale_status","client":"...","status":"Aprobada|Desaprobada|En revisión|Cancelada","note":"..."}
+    // {"type":"add_sale","ownerName":"...","client":"...","amount":0,"referrals":0,"status":"En revisión","note":"..."}
+    // {"type":"add_personal_task","title":"...","time":"HH:MM"}
+    // {"type":"toggle_personal_task","title":"...","done":true}
+    // {"type":"add_meal","label":"...","kcal":0}
+    // {"type":"add_workout","group":"Pecho|Espalda|Hombros|Brazos|Piernas|Cardio","exercise":"...","sets":2,"reps":8,"weight":60,"note":"..."}
+    // {"type":"mark_followup_sent","name":"..."}
+    // {"type":"switch_view","space":"mlc|emiliano","tab":"equipo|actividad|asistencia|seguimiento|ventas|dia|nutricion|entrenamiento"}
+  ]
+}`;
+
+      try {
+        const res = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: "user", parts: [{ text: `Estado actual:
+${JSON.stringify(snapshot)}
+
+Emiliano dijo: "${userText}"` }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.4 }
+            })
+          }
+        );
+        if (!res.ok) throw new Error("API error " + res.status);
+        const data = await res.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(rawJson);
+        executeAIActions(parsed.actions || []);
+        speak(parsed.reply || "Listo, Emi.");
+        if (statusEl) statusEl.textContent = "Listo";
+        return true;
+      } catch (e) {
+        if (statusEl) statusEl.textContent = "No pude conectar con Gemini; uso modo local.";
+        return false;
+      }
+    }
+
     function runVoice(raw, fromWakeMode = false) {
       let text = String(raw || "").trim();
       let low = text.toLowerCase();
       if (!low) return;
 
       const vmOpen = !document.getElementById("voice-modal").classList.contains("hidden");
-      const hasWake = /pachuli|pachulí|pachuly/i.test(low);
+      const hasWake = /pachul[iíy]|pachun[iíy]/i.test(low);
       // Only require wake word when the modal is CLOSED (background hands-free mode)
       if (fromWakeMode && !vmOpen && !hasWake) return;
 
@@ -1538,7 +1738,7 @@
         // Auto-open Pachuli chat modal no matter which tab Emiliano is currently on
         const vm = document.getElementById("voice-modal");
         if (vm && vm.classList.contains("hidden")) openVoice();
-        text = text.replace(/(?:hola|che|ey|hey|oye)?\s*pachul[iíy][,.:!?]*/ig, "").trim();
+        text = text.replace(/(?:hola|che|ey|hey|oye)?\s*(?:pachul[iíy]|pachun[iíy])[,.:!?]*/ig, "").trim();
         low = text.toLowerCase();
         // Pure greeting to Pachuli
         if (!low || low === "como estas" || low === "cómo estás" || low === "todo bien" || low === "que onda" || low === "qué onda") {
@@ -1557,6 +1757,17 @@
         }
       }
 
+      // If a Gemini API key is configured, let Pachuli's real AI brain handle any free-form request!
+      if (getGeminiKey()) {
+        askPachuliGemini(text || raw).then(ok => {
+          if (!ok) runLocalFallback(raw, low);
+        });
+        return;
+      }
+      runLocalFallback(raw, low);
+    }
+
+    function runLocalFallback(raw, low) {
       // Nutrition command: "comí 500 g de asado"
       if (low.includes("comi") || low.includes("comí") || low.includes("almorc") || low.includes("cen")) {
         const cleaned = raw.replace(/^(com[ií]|almorc[eé]|cen[eé])\s*/i, "").trim();
@@ -1653,6 +1864,7 @@
       document.getElementById("voice-modal").classList.remove("hidden");
       lucide.createIcons();
       populateVoices();
+      updateKeyBadge();
       startOrb();
     }
     function updatePachuliUI() {
@@ -1742,7 +1954,7 @@
           document.getElementById("voice-status").textContent = `Escuchando: “${full}”`;
 
           // If wake word is heard while modal is closed, open modal immediately!
-          if (/pachuli|pachulí|pachuly/i.test(full)) {
+          if (/pachul[iíy]|pachun[iíy]/i.test(full)) {
             const vm = document.getElementById("voice-modal");
             if (vm && vm.classList.contains("hidden")) openVoice();
           }
@@ -1850,6 +2062,16 @@
     document.getElementById("mic-btn").addEventListener("click", toggleMic);
     document.getElementById("pachuli-orb").addEventListener("click", toggleMic);
     document.getElementById("pachuli-toggle").addEventListener("click", togglePachuliMode);
+    document.getElementById("save-key-btn").addEventListener("click", () => {
+      const inp = document.getElementById("gemini-key-input");
+      const val = (inp ? inp.value : "").trim();
+      try {
+        if (val) localStorage.setItem(GEMINI_KEY_STORAGE, val);
+        else localStorage.removeItem(GEMINI_KEY_STORAGE);
+      } catch (e) {}
+      updateKeyBadge();
+      showToast(val ? "Cerebro IA conectado en este iPad." : "Clave borrada.", val ? "success" : "info");
+    });
     document.getElementById("test-voice-btn").addEventListener("click", () => {
       unlockAudio();
       speak("Hola Emi, soy Pachuli. Si me escuchás bien, ya estamos listos para arrancar.");
